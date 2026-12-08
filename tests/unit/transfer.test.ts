@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DAILY_LIMIT_CENTS,
+  MAX_AMOUNT_CENTS,
   SEED_BALANCE_CENTS,
   TRANSFER_OUT_CATEGORY,
   executeTransfer,
@@ -112,5 +113,34 @@ describe('daily limit uses the Bratislava calendar day', () => {
 
   it('card payments (seed data) do not consume the transfer limit', () => {
     expect(sentTodayCents(fresh().transactions, NOW)).toBe(0)
+  })
+})
+
+// Found by mutation testing (W4, journal 6.12): each test below kills mutants that the suite let live.
+describe('executeTransfer – what mutation testing found', () => {
+  it('the largest amount the server accepts is €1,000,000.00; one cent more is INVALID_AMOUNT, not a balance error (TRF-10)', () => {
+    expect(executeTransfer(fresh(), { ...VALID, amountCents: MAX_AMOUNT_CENTS + 1 }, NOW)).toMatchObject({ ok: false, code: 'INVALID_AMOUNT' })
+    // exactly the maximum is a valid amount: it fails only later, on the balance
+    expect(executeTransfer(fresh(), { ...VALID, amountCents: MAX_AMOUNT_CENTS }, NOW)).toMatchObject({ ok: false, code: 'INSUFFICIENT_FUNDS' })
+  })
+
+  it('a transfer without a note books a transaction without a note (TRF-01)', () => {
+    const result = executeTransfer(fresh(), { ...VALID, note: undefined }, NOW)
+    expect(result.ok).toBe(true)
+    expect(result.ok && result.transaction).not.toHaveProperty('note')
+  })
+
+  it('a new transaction id continues the sandbox numbering with two digits (TRF-01)', () => {
+    const state = fresh()
+    state.transactions = state.transactions.slice(0, 3) // tx_6282f31c_01 … _03
+    const result = executeTransfer(state, VALID, NOW)
+    expect(result.ok && result.transaction.id).toBe('tx_6282f31c_04')
+  })
+
+  it('in a sandbox without transactions the first id is tx_00000000_01: a fixed prefix, nothing derived from the session (TRF-01)', () => {
+    const state = fresh()
+    state.transactions = []
+    const result = executeTransfer(state, VALID, NOW)
+    expect(result.ok && result.transaction.id).toBe('tx_00000000_01')
   })
 })

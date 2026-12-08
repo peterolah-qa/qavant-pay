@@ -47,3 +47,26 @@ describe('helpers', () => {
     expect(formatIban('SK6409000000005123456789')).toBe('SK64 0900 0000 0051 2345 6789')
   })
 })
+
+// Found by mutation testing (W4, journal 6.12): only 3 of the 7 bank names were ever checked.
+// The check digits are computed here with BigInt, independently of the mod-97 code under test.
+function ibanFor(bankCode: string): string {
+  const bban = `${bankCode}0000001234567890`
+  const numeric = `${bban}SK00`.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55))
+  const check = String(98n - (BigInt(numeric) % 97n)).padStart(2, '0')
+  return `SK${check}${bban}`
+}
+
+describe('bank names on Review', () => {
+  it.each([
+    ['0200', 'Všeobecná úverová banka'],
+    ['0900', 'Slovenská sporiteľňa'],
+    ['1100', 'Tatra banka'],
+    ['5600', 'Prima banka'],
+    ['6500', '365.bank'],
+    ['7500', 'ČSOB'],
+    ['8360', 'mBank'],
+  ])('bank code %s resolves to %s (TRF-08)', (code, bank) => {
+    expect(validateIban(ibanFor(code))).toMatchObject({ valid: true, bankCode: code, bank })
+  })
+})

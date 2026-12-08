@@ -39,6 +39,7 @@ Status: **covered** = at least one automated test carries the ID · **planned** 
 | TRF-06 | A double click, two parallel requests or a retry with the same `Idempotency-Key` book exactly one transfer | covered |
 | TRF-07 | A valid form produces the normalized API request body | covered |
 | TRF-08 | Review shows exactly what will be sent: formatted IBAN, resolved bank | covered |
+| TRF-10 | Every field is checked before Review: recipient 2–70 characters, note at most 140, amount at most €1,000,000.00 on the server; any single error blocks Review | covered |
 | TRF-09 | Quick amounts and Max fill the right value; Max = min(balance, remaining daily limit) | covered |
 
 ## Business rules
@@ -60,6 +61,7 @@ Status: **covered** = at least one automated test carries the ID · **planned** 
 | HIST-02 | Search is case- and diacritics-insensitive ("kaviaren" finds "Kaviareň") | covered |
 | HIST-03 | A search without results shows an empty state | covered |
 | HIST-04 | Paging returns every transaction exactly once, newest first | covered |
+| HIST-05 | A search longer than 50 characters is rejected (400 `INVALID_QUERY`); 50 is allowed | covered |
 | DET-01 | The detail shows the same transaction as its list row | covered |
 | DET-02 | An unknown id, or another visitor's id, shows 404 and no data | covered |
 

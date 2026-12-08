@@ -22,7 +22,7 @@ const SK_BANKS: Record<string, string> = {
 
 /** Removes spaces and uppercases: "sk64 0900 …" → "SK640900…" */
 export function normalizeIban(input: string): string {
-  return input.replace(/\s+/g, '').toUpperCase()
+  return input.replace(/\s/g, '').toUpperCase()
 }
 
 /** "SK6409000000005123456789" → "SK64 0900 0000 0051 2345 6789" */
@@ -51,7 +51,7 @@ export function validateIban(input: string): IbanResult {
   if (!/^[A-Z0-9]+$/.test(iban)) return { valid: false, reason: 'CHARACTERS' }
   if (!iban.startsWith('SK')) return { valid: false, reason: 'COUNTRY' }
   if (iban.length !== SK_LENGTH) return { valid: false, reason: 'LENGTH' }
-  if (!/^SK\d{22}$/.test(iban)) return { valid: false, reason: 'CHARACTERS' }
+  if (/\D/.test(iban.slice(2))) return { valid: false, reason: 'CHARACTERS' } // after "SK": 22 digits, nothing else
   if (!hasValidChecksum(iban)) return { valid: false, reason: 'CHECKSUM' }
 
   const bankCode = iban.slice(4, 8)

@@ -28,7 +28,8 @@ function zoneOffsetMs(instant: number, timeZone: string): number {
     second: '2-digit',
   }).formatToParts(new Date(instant))
   const get = (type: string) => Number(parts.find((p) => p.type === type)!.value)
-  return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) - (instant - (instant % 1000))
+  // `instant` is always a whole second here (UTC midnight, minus whole-second offsets), so no flooring is needed (W4)
+  return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) - instant
 }
 
 /** The instant of 00:00 on a calendar day ("2026-10-25") in a time zone – correct on DST change days too. */

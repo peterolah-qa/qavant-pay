@@ -28,3 +28,7 @@ jobs:
   qa-gate:
     name: QA gate
     uses: peterolah-qa/qavant-qa-workflow/.github/workflows/qa-gate.yml@v1
+
+  mutation:
+    name: Mutation
+    uses: peterolah-qa/qavant-qa-workflow/.github/workflows/mutation.yml@v1

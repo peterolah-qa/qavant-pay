@@ -18,7 +18,7 @@ export type PinAttempt =
   | { result: 'LOCKED'; retryInMs: number; state: PinState }
 
 export function isLocked(state: PinState, now: number): boolean {
-  return state.lockedUntil !== null && now < state.lockedUntil
+  return now < (state.lockedUntil ?? -Infinity)
 }
 
 export function attemptPin(state: PinState, entered: string, expected: string, now: number): PinAttempt {

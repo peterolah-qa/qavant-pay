@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeText, queryTransactions, seedSandbox, type HistoryPage } from '@qavant-pay/core'
+import { MAX_QUERY_LENGTH, normalizeText, queryTransactions, seedSandbox, type HistoryPage } from '@qavant-pay/core'
 
 const { transactions } = seedSandbox('6282f31c-0c2a-470c-b488-b42e84ba2d7b', new Date('2026-10-03T12:00:00Z'), '6282f31c')
 
@@ -88,5 +88,14 @@ describe('invalid queries → stable error codes', () => {
 describe('normalizeText', () => {
   it('strips Slovak diacritics', () => {
     expect(normalizeText('Šťastný Žltý Ďateľ ÔÄ')).toBe('stastny zlty datel oa')
+  })
+})
+
+// Found by mutation testing (W4, journal 6.12): only 51 characters was tested, never the 50 that must pass
+describe('search length', () => {
+  it('a search of exactly 50 characters is allowed; 51 is INVALID_QUERY (HIST-05)', () => {
+    expect(MAX_QUERY_LENGTH).toBe(50)
+    expect(queryTransactions(transactions, { q: 'x'.repeat(50) })).toMatchObject({ ok: true })
+    expect(queryTransactions(transactions, { q: 'x'.repeat(51) })).toEqual({ ok: false, code: 'INVALID_QUERY' })
   })
 })
