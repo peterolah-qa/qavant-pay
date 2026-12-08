@@ -98,3 +98,5 @@ test.describe('PIN screen · UI (mocked API)', () => {
     await expect(pin.key('1')).toBeEnabled()
   })
 })
+
+// burn-in wiring check (W3), this PR is closed without merging
