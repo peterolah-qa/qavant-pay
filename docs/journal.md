@@ -356,6 +356,8 @@ Mutation tests today: 9 deliberate bugs, 8 caught at once; 1 survived (the recon
 - **The W3 gate on W4's own work:** the 13 new tests named TRF-01, TRF-03, TRF-08, TRF-10 and HIST-05, which no trace mentioned, so the gate was red until `docs/qa-trace/W4-logic-mutation.md` recorded every survivor and the test that kills it. Debt: **107 of 257** tests carry an ID (was 94 of 244).
 - **Supply chain:** Stryker 10.1.1 brought `minimatch` 10.2.6 and `qs` 6.15.1 (moderate advisories) via a dashboard uploader we do not use. Overridden to minimatch 11.0.10 and qs 6.17.1, and Stryker verified to work with them: `npm audit` 0.
 - **Released:** `qavant-qa-workflow` PR #13, tag **v1.4.0**, `v1` moved; the self-check (now with fault-injection, faults-file and mutation cases) passed on the Mac and in CI in 1 min 11 s.
+- **Proven in PR #94:** all 7 required checks green; *Mutation / Logic layer* took 1 min 8 s in CI (6 touched files). On the Mac, the full layer: **100 % of 613 in 43 s**, and every file restored from Stryker's backup afterwards.
+- **A check that checked nothing, found in the output:** the command I gave ran the QA gate locally *before* `git commit`. The gate reads commits, so it reported "0 new tests … 94 of 244", while 13 new tests sat staged. CI judged the committed PR correctly, but the local run was a green light about nothing, and the tool did not say so. Fix in the workflow (v1.4.1): the gate fails when test or trace files have uncommitted changes, instead of quietly ignoring them.
 - **Cost in CI:** the full logic layer takes 2 min 18 s; a PR that touches one file takes a fraction of it, and a PR that touches no logic file reports "nothing to mutate".
 
 ---
