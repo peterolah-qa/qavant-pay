@@ -114,3 +114,26 @@ const [hidden, setHidden] = useState(() => false)
 const [hidden, setHidden] = useState<boolean>(() => read() && false)
 // …and the mutation runner reports "INVALID (did not build)" instead of "KILLED"
 ```
+
+## L-007 · Wait for the request, not for a guessed time
+**Source:** peterolah-qa/qavant-qa-workflow#3 (W2 guardrails, journal 6.10)
+**Why:** the race-condition test in History slept 400 ms "past the debounce" and 1 500 ms "until the slow answer arrives". Both numbers were guesses about timing on someone else's machine: too short on a slow CI runner, 1.9 s wasted on a fast one. The first guardrail run found it. Waiting for what the browser actually did made the test deterministic; with the stale-response guard removed it still fails 5 out of 5 runs.
+
+**Don't**
+```ts
+await history.search.fill('netflix')
+await page.waitForTimeout(400) // past the debounce → the slow request is on its way
+await history.search.fill('bolt')
+await page.waitForTimeout(1_500) // the netflix answer arrives now …
+```
+
+**Do**
+```ts
+const isNetflix = (r: Request) => new URL(r.url()).searchParams.get('q') === 'netflix'
+const slowSent = page.waitForRequest(isNetflix)
+const slowSettled = Promise.race([page.waitForEvent('requestfinished', isNetflix), page.waitForEvent('requestfailed', isNetflix)])
+await history.search.fill('netflix')
+await slowSent
+await history.search.fill('bolt')
+await slowSettled // answered late, or cancelled by the app
+```

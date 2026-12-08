@@ -16,7 +16,8 @@
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
     "test:db": "TEST_DATABASE_URL=postgres://qp:qp@localhost:5433/qavant_test vitest run",
     "ai:rules": "node ../qavant-qa-workflow/scripts/render-agents.mjs qa-workflow.config.json",
-    "ai:check": "node ../qavant-qa-workflow/scripts/render-agents.mjs qa-workflow.config.json --check"
+    "ai:check": "node ../qavant-qa-workflow/scripts/render-agents.mjs qa-workflow.config.json --check",
+    "ai:guard": "node ../qavant-qa-workflow/scripts/lint-tests.mjs qa-workflow.config.json"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",

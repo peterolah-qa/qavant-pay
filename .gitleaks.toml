@@ -1,0 +1,11 @@
+# Secret scan (W2, journal 6.10): gitleaks' default rules plus documented exceptions.
+# Every exception says why it is not a secret and is as narrow as possible. Add one only after
+# the finding has been read; a real secret is rotated first, never allow-listed.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A cookie lifetime, not a key: generic-api-key reads `'Path=/api', 'Max-Age=86400'` (tests/unit/session.test.ts) as api → value"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^Max-Age=\d+$''']

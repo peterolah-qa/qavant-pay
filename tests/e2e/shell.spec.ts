@@ -18,8 +18,7 @@ test.describe('App shell · redesign foundation (mocked API)', () => {
     await page.goto('/')
     await expect(dashboard.balance).toBeVisible()
 
-    for (const tab of TABS) {
-      if (tab.id === 'send') continue // full-screen flow without the nav, checked below
+    for (const tab of TABS.filter((t) => t.id !== 'send')) { // send is a full-screen flow without the nav, checked below
       await page.getByTestId(`nav-${tab.id}`).click()
       await expect(page).toHaveURL(tab.path)
       await expect(page.getByTestId(tab.screen)).toBeVisible()
@@ -87,9 +86,9 @@ test.describe('App shell · redesign foundation (mocked API)', () => {
   test('favicon and home-screen icon are served and declared @p3', async ({ page, request, pin }) => {
     await mockBank(page)
     await pin.open()
-    expect(await page.locator('link[rel="icon"]').getAttribute('href')).toBe('/favicon.svg')
-    expect(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href')).toBe('/apple-touch-icon.png')
-    expect(await page.locator('meta[name="theme-color"]').getAttribute('content')).toBe('#0b0a12')
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg')
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png')
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0b0a12')
 
     const svg = await request.get('/favicon.svg')
     expect(svg.status()).toBe(200)

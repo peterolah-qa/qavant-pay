@@ -2,11 +2,22 @@
   "name": "main: green checks only",
   "target": "branch",
   "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "~DEFAULT_BRANCH"
+      ],
+      "exclude": []
+    }
+  },
   "bypass_actors": [],
   "rules": [
-    { "type": "deletion" },
-    { "type": "non_fast_forward" },
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
     {
       "type": "pull_request",
       "parameters": {
@@ -22,9 +33,26 @@
       "parameters": {
         "strict_required_status_checks_policy": false,
         "required_status_checks": [
-          { "context": "Lint · typecheck · build", "integration_id": 15368 },
-          { "context": "Playwright vs Netlify deploy", "integration_id": 15368 },
-          { "context": "AI rules / ai-rules", "integration_id": 15368 }
+          {
+            "context": "Lint · typecheck · build",
+            "integration_id": 15368
+          },
+          {
+            "context": "Playwright vs Netlify deploy",
+            "integration_id": 15368
+          },
+          {
+            "context": "AI rules / ai-rules",
+            "integration_id": 15368
+          },
+          {
+            "context": "Guardrails / Test lint",
+            "integration_id": 15368
+          },
+          {
+            "context": "Guardrails / Secret scan",
+            "integration_id": 15368
+          }
         ]
       }
     }

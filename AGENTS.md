@@ -48,6 +48,34 @@ Each test creates its own data and depends on no other test, so the suite runs i
 - Never `waitForTimeout`. Use web-first assertions (`await expect(locator).toHave…`).
 - Every test has at least one assertion on a business outcome, not only on visibility.
 
+**Enforced in CI** on every layer with `"runner": "playwright"` (`lint-tests.mjs`); a finding fails the PR. Run it locally before you hand over a test:
+
+- `playwright/no-focused-test`: test.only silently drops every other test from the run
+- `playwright/no-skipped-test`: an unconditional skip hides a test forever; a conditional skip with a reason is fine
+- `playwright/require-annotation-reason`: a skip or fixme must say why, or nobody knows when to remove it
+- `playwright/no-wait-for-timeout`: a fixed sleep is either too short (flaky) or too long (slow); wait for a state instead
+- `playwright/no-wait-for-selector`: use a web-first assertion, it retries and reports what it saw
+- `playwright/no-networkidle`: networkidle is unreliable with polling, analytics and service workers
+- `playwright/no-page-pause`: page.pause() hangs CI until the timeout
+- `playwright/no-element-handle`: element handles go stale; locators re-query
+- `playwright/no-eval`: page.$eval bypasses auto-waiting; use a locator and an assertion
+- `playwright/no-force-option`: force clicks skip the actionability checks a user would hit; if it is deliberate, disable with a reason
+- `playwright/missing-playwright-await`: a missing await makes an assertion that never runs: a test that cannot fail
+- `playwright/prefer-web-first-assertions`: expect(await x.isVisible()).toBe(true) checks once; toBeVisible() retries
+- `playwright/no-useless-await`: awaiting a sync call hides which calls really are async
+- `playwright/no-useless-not`: not.toBeHidden() is toBeVisible() with a worse failure message
+- `playwright/no-conditional-in-test`: a branch in a test means one of the paths is never checked
+- `playwright/no-conditional-expect`: an expect inside a branch may never run
+- `playwright/no-standalone-expect`: an expect outside a test runs at import time, not as a test
+- `playwright/expect-expect`: a test without an assertion only proves that nothing threw
+- `playwright/valid-expect`: expect() without a matcher asserts nothing
+- `playwright/no-commented-out-tests`: commented-out tests are skipped tests nobody can see
+- `eslint-comments/require-description`: every disabled rule says why: `// eslint-disable-next-line rule -- reason`
+- `eslint-comments/no-unlimited-disable`: a bare eslint-disable switches off every guardrail at once
+- `eslint-comments/no-unused-disable`: a disable that no longer matches anything is a stale excuse
+
+A rule may be disabled only on one line, with the reason: `// eslint-disable-next-line <rule> -- <why this case is deliberate>`. The reviewer judges the reason.
+
 ## 4 · Names and traceability
 
 - Every test title carries the requirement ID it proves, matching `^(AUTH|TRF|BR|HIST|DET|DASH|API|VIS|MOB)-\d{2}$`, in parentheses at the end of the title.
@@ -184,4 +212,28 @@ const [hidden, setHidden] = useState(() => false)
 // a mutant must compile; count it as killed only when a named test failed
 const [hidden, setHidden] = useState<boolean>(() => read() && false)
 // …and the mutation runner reports "INVALID (did not build)" instead of "KILLED"
+```
+
+### L-007 · Wait for the request, not for a guessed time
+
+**Source:** peterolah-qa/qavant-qa-workflow#3 (W2 guardrails, journal 6.10)
+**Why:** the race-condition test in History slept 400 ms "past the debounce" and 1 500 ms "until the slow answer arrives". Both numbers were guesses about timing on someone else's machine: too short on a slow CI runner, 1.9 s wasted on a fast one. The first guardrail run found it. Waiting for what the browser actually did made the test deterministic; with the stale-response guard removed it still fails 5 out of 5 runs.
+
+**Don't**
+```ts
+await history.search.fill('netflix')
+await page.waitForTimeout(400) // past the debounce → the slow request is on its way
+await history.search.fill('bolt')
+await page.waitForTimeout(1_500) // the netflix answer arrives now …
+```
+
+**Do**
+```ts
+const isNetflix = (r: Request) => new URL(r.url()).searchParams.get('q') === 'netflix'
+const slowSent = page.waitForRequest(isNetflix)
+const slowSettled = Promise.race([page.waitForEvent('requestfinished', isNetflix), page.waitForEvent('requestfailed', isNetflix)])
+await history.search.fill('netflix')
+await slowSent
+await history.search.fill('bolt')
+await slowSettled // answered late, or cancelled by the app
 ```
