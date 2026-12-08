@@ -303,6 +303,7 @@ Mutation tests today: 9 deliberate bugs, 8 caught at once; 1 survived (the recon
 - **Required checks:** `scripts/board/ruleset-main.json` (a GitHub ruleset) makes `main` accept only a pull request whose three checks are green: *Lint · typecheck · build*, *Playwright vs Netlify deploy*, *AI rules*. No bypass. This closes the gap from R.4, where a merge went through before the checks had even started.
 - **A warning treated as a finding (P.5 again):** `actions/upload-artifact@v5` ran on Node 20, which GitHub retires. Moved to v6 (Node 24, a year old). `setup-node@v7` exists but is one week old, so it waits; `checkout@v5` and `setup-node@v5` already run on Node 24.
 - **New requirement API-07** (production tested nightly, one issue per outage), covered by the unit tests above.
+- **Proven on 8 Dec 2026:** the ruleset is active on `main` (id 29019743: deletion, non_fast_forward, pull_request, required_status_checks). The first nightly run, started by hand, went green against the real domain: **139 passed in 1.2 min**, the issue step correctly did nothing. From now on even this journal reaches `main` only through a pull request with three green checks; this entry is the first change to take that route.
 
 ---
 
