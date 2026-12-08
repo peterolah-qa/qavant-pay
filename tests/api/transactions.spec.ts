@@ -37,14 +37,16 @@ test.describe('API · transactions', () => {
 
   test('pagination: 3 pages, no duplicates, nothing missing (HIST-04) @p2', async ({ request }) => {
     await login(request)
-    const ids: string[] = []
-    let cursor: string | null = null
-    do {
-      const params: Record<string, string> = { limit: '5', ...(cursor ? { cursor } : {}) }
-      const page = await (await request.get('/api/transactions', { params })).json()
+    let page = await (await request.get('/api/transactions', { params: { limit: '5' } })).json()
+    const ids: string[] = page.items.map((t: Tx) => t.id)
+    let pages = 1
+    while (page.nextCursor) {
+      page = await (await request.get('/api/transactions', { params: { limit: '5', cursor: page.nextCursor } })).json()
       ids.push(...page.items.map((t: Tx) => t.id))
-      cursor = page.nextCursor
-    } while (cursor)
+      pages++
+    }
+
+    expect(pages).toBe(3)
 
     expect(ids).toHaveLength(12)
     expect(new Set(ids).size).toBe(12)

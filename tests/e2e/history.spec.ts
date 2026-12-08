@@ -1,6 +1,7 @@
 // History · UI against the mocked bank. The mock filters with the REAL queryTransactions from core,
 // so these tests check the UI wiring (URL, debounce, races, pagination), not the filter logic itself –
 // that is covered by unit tests (tests/unit/history.test.ts) and API tests (tests/api/transactions.spec.ts).
+import type { Request } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { MOCK_NOW, MOCK_TRANSACTIONS, mockBank } from './support/mock-bank.ts'
 
@@ -88,14 +89,20 @@ test.describe('History · UI (mocked API)', () => {
     })
     await history.open()
 
+    // no sleeps (W2 guardrail): wait for what the browser does with the slow request, not for a guessed time
+    const isNetflix = (r: Request) => new URL(r.url()).searchParams.get('q') === 'netflix'
+    const slowSent = page.waitForRequest(isNetflix)
+    const slowSettled = Promise.race([page.waitForEvent('requestfinished', isNetflix), page.waitForEvent('requestfailed', isNetflix)])
+
     await history.search.fill('netflix')
-    await page.waitForTimeout(400) // past the debounce → the slow request is on its way
+    await slowSent // past the debounce → the slow request is on its way
     await history.search.fill('bolt')
     await expect(history.rows).toHaveCount(1)
     await expect(history.rows.first()).toContainText('Bolt')
 
-    await page.waitForTimeout(1_500) // the netflix answer arrives now …
-    await expect(history.rows).toHaveCount(1) // … and is ignored
+    await slowSettled // the netflix request is over: answered late, or cancelled by the app …
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done)))) // … and anything it caused is rendered
+    await expect(history.rows).toHaveCount(1) // … and it changed nothing
     await expect(history.rows.first()).toContainText('Bolt')
   })
 

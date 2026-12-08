@@ -124,7 +124,8 @@ test.describe('Home · dashboard', () => {
     for (const button of [dashboard.request, dashboard.convert]) {
       await expect(button).toBeDisabled() // aria-disabled: Playwright, like assistive tech, treats it as unavailable
       await expect(button).toHaveAccessibleDescription('Request and Convert are coming in v2.')
-      await button.click({ force: true }) // a user who taps it anyway
+      // eslint-disable-next-line playwright/no-force-option -- deliberate: a user who taps a disabled button anyway must get nothing
+      await button.click({ force: true })
 
       await button.focus()
       await page.keyboard.press('Enter')

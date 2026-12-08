@@ -1,5 +1,6 @@
-# Gates from peterolah-qa/qavant-qa-workflow (#74). A separate file from pr.yml on purpose:
+# Gates from peterolah-qa/qavant-qa-workflow (#74, W2). A separate file from pr.yml on purpose:
 # this one must also run when the `ai-lesson` label is added, and that should not restart the Playwright suite.
+# The guardrails run on every event too: a job skipped on some events would count as a passed required check.
 name: QA workflow
 
 on:
@@ -19,3 +20,7 @@ jobs:
   ai-rules:
     name: AI rules
     uses: peterolah-qa/qavant-qa-workflow/.github/workflows/ai-rules.yml@v1
+
+  guardrails:
+    name: Guardrails
+    uses: peterolah-qa/qavant-qa-workflow/.github/workflows/guardrails.yml@v1
