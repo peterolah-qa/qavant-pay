@@ -3,8 +3,8 @@
 //   valid session, no PIN yet  → 200 { stage: 'pin' }
 //   no / unknown / old session → 201 { stage: 'pin', expiresAt } + new sandbox + Set-Cookie
 // Before: GET /api/account (401) → POST /api/demo/session → … = two round trips before the PIN screen.
-import { seedSandbox } from '@qavant-pay/core'
 import { json, methodNotAllowed } from '../lib/http.ts'
+import { newSandbox } from '../lib/new-sandbox.ts'
 import { SESSION_TTL_MS, isExpired, readSessionId, sessionCookie } from '../lib/session.ts'
 import { sandboxRepo } from '../lib/store.ts'
 import { dashboardView } from '../lib/views.ts'
@@ -25,7 +25,7 @@ const handler = async (req: Request) => {
     )
   }
 
-  const sandbox = seedSandbox(crypto.randomUUID(), now)
+  const sandbox = newSandbox(now)
   await repo.create(sandbox)
   return json(
     { stage: 'pin', expiresAt: new Date(now.getTime() + SESSION_TTL_MS).toISOString() },

@@ -1,7 +1,7 @@
 // POST /api/demo/session → creates a fresh sandbox (seeded account + 12 transactions)
 // and returns it via an HttpOnly session cookie. Every visitor gets their own data.
-import { seedSandbox } from '@qavant-pay/core'
 import { json, methodNotAllowed } from '../lib/http.ts'
+import { newSandbox } from '../lib/new-sandbox.ts'
 import { SESSION_TTL_MS, sessionCookie } from '../lib/session.ts'
 import { sandboxRepo } from '../lib/store.ts'
 
@@ -9,7 +9,7 @@ const handler = async (req: Request) => {
   if (req.method !== 'POST') return methodNotAllowed('POST')
 
   const now = new Date()
-  const sandbox = seedSandbox(crypto.randomUUID(), now)
+  const sandbox = newSandbox(now)
   await sandboxRepo().create(sandbox)
 
   return json(

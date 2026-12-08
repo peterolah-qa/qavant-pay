@@ -11,7 +11,7 @@ import {
 } from '@qavant-pay/core'
 
 const NOW = new Date('2026-10-03T12:00:00Z')
-const fresh = () => seedSandbox('6282f31c-0c2a-470c-b488-b42e84ba2d7b', NOW)
+const fresh = () => seedSandbox('6282f31c-0c2a-470c-b488-b42e84ba2d7b', NOW, '6282f31c')
 const VALID: TransferInput = {
   recipientName: 'Jana Nováková',
   iban: 'SK64 0900 0000 0051 2345 6789',
