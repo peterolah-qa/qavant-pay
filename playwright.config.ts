@@ -11,7 +11,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI
-    ? [['html', { open: 'never' }], ['github']]
+    ? [['html', { open: 'never' }], ['github'], ['json', { outputFile: 'reports/playwright.json' }]] // json: for the triage (W6)
     : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE_URL,

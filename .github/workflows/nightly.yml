@@ -1,6 +1,7 @@
 # #75 – production is checked every night, not only when someone merges.
 # The whole suite (API, UI with the mocked bank, live journeys) against the real domain visitors use.
 # A failure opens ONE issue (label nightly-failure); further failed nights comment on it; the first green night closes it.
+# The issue and each comment carry the masked triage of the failures (W6), so the first look needs no download.
 name: Nightly · production
 
 on:
@@ -26,12 +27,21 @@ jobs:
       BASE_URL: https://pay.qavant.dev
     steps:
       - uses: actions/checkout@v5
+      - name: Check out the QA workflow (triage)
+        uses: actions/checkout@v5
+        with:
+          repository: peterolah-qa/qavant-qa-workflow
+          ref: v1
+          path: .qa-workflow
       - run: npm ci
       - name: What is deployed
         run: node -e "fetch(process.env.BASE_URL + '/version.json').then((r) => r.text()).then(console.log)"
       - name: Run Playwright
         id: tests
         run: npx playwright test
+      - name: Triage of the failures (masked; W6)
+        if: ${{ steps.tests.outcome == 'failure' }}
+        run: node .qa-workflow/scripts/triage.mjs --report reports/playwright.json
       - name: Upload report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
