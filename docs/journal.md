@@ -244,6 +244,14 @@ Mutation tests today: 9 deliberate bugs, 8 caught at once; 1 survived (the recon
 - **Scope decision:** first the workflow and R1 built through it (the first qa-trace), then the remaining v1.0 items. v1.0 = everything the app shows is finished, tested and honest; R2–R9 are the v2 roadmap.
 - **Board:** milestones `v1.0` and `v2` in qavant-pay, `v1` in the workflow repo, issues W0–W7 and the v1.0 items, created by `scripts/board/2026-12-08-v1-and-workflow.sh`. The script checks before it creates, so running it twice changes nothing (the duplicates #59/#60 came from a script that did not).
 
+### 6.3 W0 and W1 shipped, and Qavant Pay adopts the workflow (8 Dec 2026)
+- **Board first:** the board script created the workflow repository, milestones `v1.0`, `v2` and `v1`, issues W0–W7 and #74–#80, moved 19 issues and closed 3 that were already done (#27, #33, #38).
+- **The gate from R.4 held:** PR #81 failed because Netlify built no preview while the hosting was unpaid (`serving: none` 60 times). The chained commands stopped before the merge. After payment, an empty commit triggered a new preview and the PR went green.
+- **W0 (v1.0.0):** config schema and validator (schema first, then every path the config names must exist), a reusable `config-check` workflow, a self-check with a control. A validator mutated to accept everything turned the self-check red.
+- **W1 (v1.1.0):** `AGENTS.md` is **generated** from the config and a lessons file, never edited by hand, and `--check` fails CI when it is stale. Lessons are Do/Don't pairs with real code; the first four are from this journal (2.1, 2.4, 2.5, 2.6). Prompts for test design, the layer filter, generation with Playwright MCP and triage are versioned. The `ai-rules` gate fails a PR labelled `ai-lesson` that adds no lesson. Two mutants (a `--check` that never fails, a lesson validator that accepts a lesson without "Do") were both caught by the self-check.
+- **A finding in my own work:** `npm ci` in the new repo reported a moderate advisory in `ajv` (GHSA-2g4f-4pwh-qvx6, ReDoS through `$data`, which the validator does not use). The cause was a version I had pinned from memory instead of the current one. Fixed to 8.20.0, and `npm audit` now runs in the self-check, so CI catches it next time instead of a person reading the install log (same lesson as R.2).
+- **Adoption (#74):** `qa-workflow.config.json`, `.ai/lessons.md`, the generated `AGENTS.md`, `CLAUDE.md` importing it for Claude Code, `.mcp.json` for Playwright MCP, `docs/qa-trace/`, and a separate CI workflow calling `ai-rules@v1`. Separate from `pr.yml` on purpose: adding the `ai-lesson` label must re-run the rules gate, not the 10-minute Playwright suite.
+
 ---
 
 ## Numbers (after R0, 29 Oct 2026)

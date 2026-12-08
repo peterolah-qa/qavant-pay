@@ -36,6 +36,15 @@ The app is the system under test. The real product is everything around it: the 
 
 Most QA portfolios show test code against someone else's demo site. Qavant Pay is a complete, deployed product with a real database, real concurrency and real performance problems. Every quality claim can be checked by running the suite, opening a PR or reading the journal. The domain is banking on purpose: idempotent transfers, daily limits, IBAN validation, PIN lockout and IDOR protection are the risks that matter in fintech QA.
 
+## AI-assisted test engineering
+
+Tests are designed and written with AI under the **[Qavant QA workflow](https://github.com/peterolah-qa/qavant-qa-workflow)**, a separate, reusable project that this repository is the first user of:
+
+- [`AGENTS.md`](AGENTS.md): the rules every AI assistant follows here, **generated** from [`qa-workflow.config.json`](qa-workflow.config.json) and [`.ai/lessons.md`](.ai/lessons.md), Do/Don't pairs taken from real reviews
+- every scenario passes a layer filter first (unit → API → E2E), and no test counts until it has been seen failing for the right reason
+- CI fails when the rules are stale or hand-edited, and when a PR labelled `ai-lesson` does not add the lesson its review taught
+- [`docs/qa-trace/`](docs/qa-trace/): per feature, what the AI proposed, what a human kept or rejected, and how each test was proven
+
 ## Architecture
 
 ```mermaid

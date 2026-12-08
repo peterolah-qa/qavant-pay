@@ -1,0 +1,21 @@
+# Gates from peterolah-qa/qavant-qa-workflow (#74). A separate file from pr.yml on purpose:
+# this one must also run when the `ai-lesson` label is added, and that should not restart the Playwright suite.
+name: QA workflow
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+
+concurrency:
+  group: qa-workflow-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ai-rules:
+    name: AI rules
+    uses: peterolah-qa/qavant-qa-workflow/.github/workflows/ai-rules.yml@v1
