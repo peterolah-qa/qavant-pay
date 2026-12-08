@@ -70,6 +70,7 @@ Status: **covered** = at least one automated test carries the ID · **planned** 
 | API-03 | IDOR: another visitor's transaction returns 404 | covered |
 | API-05 | Content Security Policy and security headers allow no third-party origin | planned (#37) |
 | API-06 | Public identifiers (transaction ids, the operational ID) contain no part of the session secret | covered |
+| API-07 | Production is tested every night; a failure opens one issue (further failures comment on it), the first green night closes it | covered |
 
 ## Quality
 
