@@ -24,3 +24,7 @@ jobs:
   guardrails:
     name: Guardrails
     uses: peterolah-qa/qavant-qa-workflow/.github/workflows/guardrails.yml@v1
+
+  qa-gate:
+    name: QA gate
+    uses: peterolah-qa/qavant-qa-workflow/.github/workflows/qa-gate.yml@v1

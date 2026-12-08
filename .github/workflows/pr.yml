@@ -52,12 +52,29 @@ jobs:
       BASE_URL: ${{ github.event_name == 'pull_request' && format('https://deploy-preview-{0}--qavant-pay.netlify.app', github.event.number) || 'https://qavant-pay.netlify.app' }}
       EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
+      - name: git in the container (burn-in compares with the PR base)
+        run: command -v git || (apt-get update -qq && apt-get install -y -qq git)
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Check out the QA workflow (burn-in)
+        uses: actions/checkout@v5
+        with:
+          repository: peterolah-qa/qavant-qa-workflow
+          ref: v1
+          path: .qa-workflow
       - run: npm ci
       - name: Wait until Netlify serves this commit
         run: node scripts/wait-for-deploy.mjs
       - name: Run Playwright
         run: npx playwright test
+      - name: Burn-in of the specs this PR touches (5 runs, no retries; W3)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node .qa-workflow/scripts/burn-in.mjs qa-workflow.config.json --base "$BASE_SHA"
       - name: Upload report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6 # v5 ran on Node 20, which GitHub retires (journal 6.9)

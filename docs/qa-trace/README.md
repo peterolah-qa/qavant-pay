@@ -1,7 +1,7 @@
 # QA traces
 
 One file per feature: the evidence of how its tests were designed and proven.
-Written for every feature built with the [AI QA workflow](https://github.com/peterolah-qa/qavant-qa-workflow); the template and the CI gate that requires it come with W3.
+Written for every feature built with the [AI QA workflow](https://github.com/peterolah-qa/qavant-qa-workflow), from its [template](https://github.com/peterolah-qa/qavant-qa-workflow/blob/v1/templates/qa-trace.md). Since W3 the **QA gate** requires it: every new test names a requirement ID, and a trace here must mention that ID.
 
 Each trace records:
 
