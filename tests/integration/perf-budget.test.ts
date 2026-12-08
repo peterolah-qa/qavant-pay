@@ -30,7 +30,7 @@ async function call(method: string, path: string, cookie = '', body?: unknown, h
 }
 
 describe.skipIf(!POSTGRES)('performance budget – SQL round trips per request (Postgres)', () => {
-  it('a whole visitor journey stays within budget', async () => {
+  it('a whole visitor journey stays within budget (DASH-06)', async () => {
     const start = await call('POST', '/api/session')
     expect(start.res.status).toBe(201)
     expect(start.trips, 'new visitor: create sandbox + 12 seed transactions').toBe(1) // was 16
@@ -43,7 +43,11 @@ describe.skipIf(!POSTGRES)('performance budget – SQL round trips per request (
     const pin = await call('POST', '/api/auth/pin', cookie, { pin: '1234' })
     expect(pin.res.status).toBe(200)
     expect(pin.trips, 'PIN: BEGIN+lock, load, write, COMMIT').toBe(4) // was 7
-    expect((await pin.res.json()).dashboard.recent).toHaveLength(4) // dashboard data rides along
+    const { dashboard } = await pin.res.json()
+    expect(dashboard.recent).toHaveLength(4) // dashboard data rides along
+    // DASH-06: the trend and the operational ID come from the rows already loaded – still 4 round trips
+    expect(dashboard.trend).toEqual({ windowDays: 30, startCents: 229_364, percent: 86.6 })
+    expect(dashboard.operationalId).toMatch(/^QP-[0-9A-F]{4}-[0-9A-F]{4}$/)
 
     for (const path of ['/api/dashboard', '/api/account', '/api/transactions?limit=10']) {
       const r = await call('GET', path, cookie)

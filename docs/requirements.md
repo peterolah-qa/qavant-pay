@@ -14,18 +14,18 @@ Status: **covered** = at least one automated test carries the ID · **planned** 
 | AUTH-03 | Three wrong PINs lock the login on the server; the screen shows the lockout | covered |
 | AUTH-04 | The lockout lasts 30 s, shown as a countdown; the keypad is enabled again at 0 | covered |
 | AUTH-05 | Each digit fills one dot; backspace removes the last one | covered |
-| AUTH-06 | After the 24 h session expiry, the next action returns to the PIN screen with an explanation | planned (#62) |
+| AUTH-06 | When the session expires during use (the API answers 401 `SESSION_EXPIRED`), the app returns to the PIN screen and says why | covered |
 
 ## Dashboard
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| DASH-01 | After the PIN, Home shows the holder, the balance and the 4 most recent transactions, newest first | planned (#62) |
-| DASH-02 | "Hide amounts" hides every amount on Home (balance, pockets, recent) in the DOM and for screen readers, and persists in the browser tab until shown again | planned (#62) |
-| DASH-03 | The trend shows the real 30-day change of the balance, signed, one decimal; "—" when there is no data 30 days back | planned (#62) |
-| DASH-04 | Each recent transaction shows its channel tag, category, date, status and signed amount; "See all" opens History | planned (#62) |
-| DASH-05 | The operational ID is stable for a sandbox, differs between sandboxes and contains no part of the session secret | planned (#62) |
-| DASH-06 | Home needs exactly 1 API request after the PIN answer; reads stay at 1 SQL round trip | planned (#62) |
+| DASH-01 | After the PIN, Home shows the holder, the balance and the 4 most recent transactions, newest first | covered |
+| DASH-02 | "Hide amounts" hides every amount on Home (balance, pockets, recent) in the DOM and for screen readers, and persists in the browser tab until shown again | covered |
+| DASH-03 | The trend shows the real change of the balance since 00:00 bank time 30 calendar days ago, computed from the transactions; signed, one decimal, rounded half away from zero; "—" when the balance at the start of the window is zero or negative | covered |
+| DASH-04 | Each recent transaction shows its channel tag, category, date, status and signed amount; "See all" opens History | covered |
+| DASH-05 | The operational ID is stable for a sandbox, differs between sandboxes and contains no part of the session secret | covered |
+| DASH-06 | Home needs exactly 1 API request after the PIN answer; reads stay at 1 SQL round trip | covered |
 
 ## Transfers
 

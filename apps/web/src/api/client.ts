@@ -1,6 +1,6 @@
 // Typed client for the Qavant Pay API. Never throws: every call returns { ok, data } or { ok, error },
 // so screens handle failures explicitly (wrong PIN, lockout, expired session, offline …).
-import type { Transaction, TransferInput, TxFilter } from '@qavant-pay/core'
+import type { Transaction, TransferInput, Trend, TxFilter } from '@qavant-pay/core'
 
 export type ApiError = {
   status: number // 0 = network error
@@ -16,7 +16,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError 
 export type Account = { holder: string; ibanMasked: string; balanceCents: number; currency: 'EUR' }
 export type TransactionPage = { items: Transaction[]; nextCursor: string | null }
 export type TransferReceipt = { transaction: Transaction; balanceCents: number }
-export type Dashboard = { account: Account; recent: Transaction[] }
+export type Dashboard = { account: Account; recent: Transaction[]; operationalId: string; trend: Trend }
 export type SessionStart = { stage: 'pin' } | { stage: 'app'; dashboard: Dashboard }
 export type HistoryParams = { type?: TxFilter; q?: string; limit?: number; cursor?: string | null }
 

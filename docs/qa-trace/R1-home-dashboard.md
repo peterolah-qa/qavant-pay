@@ -1,6 +1,6 @@
 # QA trace · R1 · PIN + Home dashboard (#62)
 
-**Status:** 2 · human decision made (8 Dec 2026) → implementation
+**Status:** 4 · implemented and proven locally (journal 6.5–6.7) → PR
 **Workflow:** [qavant-qa-workflow v1.1.0](https://github.com/peterolah-qa/qavant-qa-workflow/tree/v1.1.0), prompts [test-design](https://github.com/peterolah-qa/qavant-qa-workflow/blob/v1.1.0/prompts/test-design.md) + [layer-filter](https://github.com/peterolah-qa/qavant-qa-workflow/blob/v1.1.0/prompts/layer-filter.md)
 **Inputs read:** issue #62, `docs/design/PRD.md` (Screen 1), `docs/design/home_dashboard.png`, `apps/web/src/screens/DashboardScreen.tsx`, `api/lib/views.ts`, `packages/core/src/seed.ts`, `transfer.ts`
 
@@ -114,8 +114,42 @@ Reviewer: Peter, 8 Dec 2026.
 
 **A control that did not run:** the first "covered without a test" control used a pattern that matched nothing, and the follow-up check matched another row, so the test looked unable to fail. The control was rewritten to assert that the change was applied, and failed as expected. This became lesson L-005.
 
-_R1 dashboard scenarios S1–S18: filled after the code._
+### Changes found while implementing (recorded, not silent)
+
+| What | Why | Effect |
+| --- | --- | --- |
+| DASH-03 wording: "—" when the start balance is ≤ 0 (was "no data 30 days back") | The seed has no data older than 21 days; read literally, the trend would never show | Seed shows +86.6 % |
+| AUTH-06 wording: expiry **during use** (401 `SESSION_EXPIRED`) | On app start an expired cookie just gets a new sandbox | S18 tests the real path |
+| Channel and status **derived**, not stored | No migration → old sandboxes cannot break | **S6 dropped** (risk K5 removed by design) |
+| `merchant` field | Not shown on Home | Moved to R3 (receipt) |
+| Tag `SEPA` added | A salary is not "P2P" | Five tags instead of four |
+
+### R1 scenarios
+
+| # | Test | Layer | Seen failure | State |
+| --- | --- | --- | --- | --- |
+| S1 | `tests/unit/dashboard.test.ts` – balanceTrend +/−/0, rounding, ≤ 0 → null, seed = +86.6 % | unit | M1 zero guard → killed; M2 truncation → killed; M6 asymmetric rounding → killed | ✅ |
+| S2 | same file – window start for 5 dates incl. both DST changes; local midnight on DST days; edge ±1 ms | unit | M3 window in UTC → 6 failed; M4 `>` instead of `>=` → killed **only here** | ✅ |
+| S3 | same file – property: start balance and percent vs an exact BigInt oracle, 2 000 runs; window starts at local midnight 30 days back, 2 000 runs | unit (fast-check) | M2 and M6 → killed | ✅ |
+| S4 | `tests/unit/public-id.test.ts` – format, stable, unrelated to the transaction prefix; 2 000 random sandboxes: no 6-run with the secret, all different | unit | ID mutated to a slice of the sandbox id → killed | ✅ |
+| S5 | same unit file – channel and status for every seed row, outgoing transfer, unknown category | unit | M5 one mapping dropped → killed | ✅ |
+| S6 | – | – | dropped: nothing stored, nothing to migrate | – |
+| S7 | `tests/integration/perf-budget.test.ts` – dashboard read = 1 round trip, PIN = 4, **with** trend and operational ID asserted | integration | existing budget test | ✅ |
+| S8 | `tests/api/dashboard.spec.ts` – contract incl. trend +86.6 % | API | – | ✅ locally vs lab |
+| S9 | `tests/api/dashboard.spec.ts` – operational ID vs the real cookie | API | – | ✅ locally vs lab |
+| S10 | `tests/e2e/dashboard.spec.ts` – hiding removes every amount from the text **and** the accessibility tree; the trend pill turns neutral | E2E | E1 hidden by CSS only → killed (2 tests); E2 trend keeps its colour → killed | ✅ |
+| S11 | same – hidden survives History, back, reload; a new tab starts visible; can be shown again | E2E | E3 state not remembered → killed (after the compiler-killed attempt, see L-006) | ✅ |
+| S12 | same – falling "−12.3 %", "—" with an explanation for screen readers, "0.0 %" | E2E | E4 always "+" → killed | ✅ |
+| S13 | same – 4 rows newest first, channel, status, signed amount; See all → History | E2E | E5 only 3 rows → killed | ✅ |
+| S14 | same – Request and Convert: `toBeDisabled`, described as coming in v2; click, Enter and Space do nothing | E2E | E6 wired to navigate → killed | ✅ |
+| S15 | `tests/e2e/a11y.spec.ts` – axe WCAG 2.2 AA with amounts hidden and with the "—" trend, mobile + desktop; `dashboard.spec.ts` – the eye toggle by keyboard, Tab order to Send | E2E (a11y) | – (axe) | ✅ |
+| S16 | `tests/e2e/perf.spec.ts` – 1 request after the PIN, unchanged | E2E (budget) | existing test | ✅ |
+| S17 | `tests/e2e/dashboard.live.spec.ts` – real stack: operational ID and +86.6 % after the PIN | E2E (live) | – (smoke) | runs on the preview |
+| S18 | `tests/e2e/dashboard.spec.ts` – session expires during use → PIN with the notice → back on History with fresh data; a normal start has no notice | E2E | E7 no notice → killed | ✅ |
+
+**Mutants: 7 in the core and the API, 7 in the UI – all 14 killed by a named test.** One more (E3a) was killed by the compiler, not by a test, and is not counted (L-006).
 
 ## 9 · Lessons
 
 - **L-005 · A control run must prove that the fault was injected** (from the F2 work above)
+- **L-006 · A mutant killed by the compiler proves nothing** (from S11)

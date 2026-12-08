@@ -97,3 +97,20 @@ const after = before.replace(OLD, NEW)
 expect(after, 'the fault was not injected').not.toBe(before)
 await writeFile(file, after)
 ```
+
+## L-006 · A mutant killed by the compiler proves nothing
+**Source:** peterolah-qa/qavant-pay#62 (journal 6.7)
+**Why:** a mutant for the hidden-amounts state left a function unused; the TypeScript build failed, Playwright's web server never started, and the run exited red with **no failing test**. It was counted as "killed". The test it was meant for was never exercised. Re-done so that it compiles, it was killed by the right test.
+
+**Don't**
+```ts
+// leaves `read` unused → TS6133 → the app never builds → "red", but no test ran
+const [hidden, setHidden] = useState(() => false)
+```
+
+**Do**
+```ts
+// a mutant must compile; count it as killed only when a named test failed
+const [hidden, setHidden] = useState<boolean>(() => read() && false)
+// …and the mutation runner reports "INVALID (did not build)" instead of "KILLED"
+```

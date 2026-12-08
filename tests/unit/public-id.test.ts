@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { transactionIdPrefix } from '../../api/lib/public-id.ts'
+import { operationalId, transactionIdPrefix } from '../../api/lib/public-id.ts'
 import { LEAK_RUN, sharedRun } from '../support/secret-leak.ts'
 
 describe('transactionIdPrefix (#83)', () => {
@@ -32,5 +32,25 @@ describe('sharedRun (the test helper itself)', () => {
   })
   it('returns null when nothing is shared', () => {
     expect(sharedRun('tx_aaaaaaaa_01', '6282f31c-0c2a-470c-b488-b42e84ba2d7b')).toBeNull()
+  })
+})
+
+describe('operationalId (DASH-05) – S4', () => {
+  it('format QP-XXXX-XXXX, stable per sandbox, unrelated to the transaction prefix', () => {
+    const id = '6282f31c-0c2a-470c-b488-b42e84ba2d7b'
+    expect(operationalId(id)).toMatch(/^QP-[0-9A-F]{4}-[0-9A-F]{4}$/)
+    expect(operationalId(id)).toBe(operationalId(id))
+    expect(operationalId(id).replace(/^QP-|-/g, '').toLowerCase()).not.toBe(transactionIdPrefix(id))
+  })
+
+  it(`2 000 random sandboxes: no run of ${LEAK_RUN} with the secret, and (almost) all different (DASH-05)`, () => {
+    const seen = new Set<string>()
+    for (let i = 0; i < 2000; i++) {
+      const secret = crypto.randomUUID()
+      const shown = operationalId(secret)
+      expect(sharedRun(shown, secret), `${shown} vs ${secret}`).toBeNull()
+      seen.add(shown)
+    }
+    expect(seen.size).toBeGreaterThan(1990)
   })
 })
