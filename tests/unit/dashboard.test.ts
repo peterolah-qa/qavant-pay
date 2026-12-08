@@ -114,7 +114,7 @@ describe('trend – S3, property-based (DASH-03)', () => {
       }),
       { numRuns: 2000 },
     )
-  })
+  }, 30_000) // 2000 runs; ~1 s plain, 5× slower under mutation instrumentation (W4)
 
   it('every bank-time calendar day: the window starts at a local midnight exactly 30 days before today', () => {
     fc.assert(
@@ -127,7 +127,7 @@ describe('trend – S3, property-based (DASH-03)', () => {
       }),
       { numRuns: 2000 },
     )
-  })
+  }, 30_000) // 2000 runs; ~1 s plain, 5× slower under mutation instrumentation (W4)
 })
 
 describe('channel and status – S5 (DASH-04)', () => {

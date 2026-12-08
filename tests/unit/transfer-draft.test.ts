@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DAILY_LIMIT_CENTS,
+  EMPTY_DRAFT,
   maxTransferCents,
   toAmountInput,
   validateTransferDraft,
@@ -82,5 +83,37 @@ describe('maxTransferCents / toAmountInput (TRF-09)', () => {
     [150_005, '1500.05'],
   ])('%i cents → %j', (cents, text) => {
     expect(toAmountInput(cents)).toBe(text)
+  })
+})
+
+// Found by mutation testing (W4, journal 6.12)
+describe('validateTransferDraft – what blocks Review', () => {
+  it('the form starts empty, and an empty form cannot be reviewed (TRF-10)', () => {
+    expect(EMPTY_DRAFT).toEqual({ recipientName: '', iban: '', amount: '', note: '' })
+    expect(validateTransferDraft(EMPTY_DRAFT, BALANCE)).toEqual({
+      ok: false,
+      errors: { recipientName: 'TOO_SHORT', iban: 'EMPTY', amount: 'EMPTY' },
+    })
+  })
+
+  it.each([
+    [{ recipientName: 'J' }, 'recipientName'],
+    [{ note: 'x'.repeat(141) }, 'note'],
+    [{ amount: '4280.53' }, 'amount'], // one cent over the balance
+    [{ amount: '2000.01' }, 'amount'], // one cent over the daily limit
+  ])('one error alone (%j) blocks Review (TRF-10)', (patch, field) => {
+    const result = validateTransferDraft(draft(patch), BALANCE)
+    expect(result.ok).toBe(false)
+    expect(Object.keys(result.errors)).toEqual([field])
+  })
+
+  it('the whole balance can be sent; one cent more cannot (TRF-03)', () => {
+    expect(validateTransferDraft(draft({ amount: '100.00' }), 10_000)).toMatchObject({ ok: true })
+    expect(validateTransferDraft(draft({ amount: '100.01' }), 10_000)).toMatchObject({ ok: false, errors: { amount: 'INSUFFICIENT_FUNDS' } })
+  })
+
+  it('a note of exactly 140 characters is fine; 141 is too long (TRF-10)', () => {
+    expect(validateTransferDraft(draft({ note: 'x'.repeat(140) }), BALANCE)).toMatchObject({ ok: true })
+    expect(validateTransferDraft(draft({ note: 'x'.repeat(141) }), BALANCE)).toMatchObject({ ok: false, errors: { note: 'TOO_LONG' } })
   })
 })

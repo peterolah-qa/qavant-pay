@@ -1,0 +1,149 @@
+{
+  "feature": "R1 · PIN + Home dashboard (#62)",
+  "trace": "docs/qa-trace/R1-home-dashboard.md",
+  "note": "The UI faults E1–E7 of the R1 trace, written down so they can be re-run (W4). Run: node ../qavant-qa-workflow/scripts/faults.mjs qa-workflow.config.json docs/qa-trace/R1-home-dashboard.faults.json --write",
+  "faults": [
+    {
+      "id": "E1",
+      "what": "hidden amounts stay in the page (hidden by looks only)",
+      "file": "apps/web/src/screens/DashboardScreen.tsx",
+      "find": "if (!hidden) return <>{children}</>",
+      "replace": "if (!hidden || children) return <>{children}</>",
+      "test": {
+        "file": "tests/e2e/dashboard.spec.ts",
+        "title": "S10 · hiding removes every amount",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "E2",
+      "what": "the trend pill keeps its colour when amounts are hidden",
+      "file": "apps/web/src/screens/DashboardScreen.tsx",
+      "find": "styles[hidden ? 'flat' : direction]",
+      "replace": "styles[direction]",
+      "test": {
+        "file": "tests/e2e/dashboard.spec.ts",
+        "title": "S10 · hiding removes every amount",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "E3",
+      "what": "hiding is not remembered in the tab",
+      "file": "apps/web/src/hooks/useHiddenAmounts.ts",
+      "find": "const [hidden, setHidden] = useState(read)",
+      "replace": "const [hidden, setHidden] = useState<boolean>(() => read() && false)",
+      "test": {
+        "file": "tests/e2e/dashboard.spec.ts",
+        "title": "S11 · hidden stays hidden",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "E4",
+      "what": "the trend is always shown with a plus sign",
+      "file": "apps/web/src/screens/DashboardScreen.tsx",
+      "find": "percent > 0 ? '+' : percent < 0 ? '−' : ''",
+      "replace": "percent !== 0 ? '+' : ''",
+      "test": {
+        "file": "tests/e2e/dashboard.spec.ts",
+        "title": "falling → \"−12.3 %\"",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "E5",
+      "what": "Recent activity shows only 3 rows",
+      "file": "apps/web/src/screens/DashboardScreen.tsx",
+      "find": "{recent.map((t) => (",
+      "replace": "{recent.slice(0, 3).map((t) => (",
+      "test": {
+        "file": "tests/e2e/dashboard.spec.ts",
+        "title": "S13 · recent: newest first",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "E6",
+      "what": "Request and Convert navigate although they are unavailable",
+      "file": "apps/web/src/screens/DashboardScreen.tsx",
+      "find": "onClick={(e) => e.preventDefault()}",
+      "replace": "onClick={() => navigate('/history')}",
+      "test": {
+        "file": "tests/e2e/dashboard.spec.ts",
+        "title": "S14 · Request and Convert",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "E7",
+      "what": "an expired session returns to the PIN without saying why",
+      "file": "apps/web/src/App.tsx",
+      "find": "setNotice('Your session has ended, so the demo starts again with fresh data. Enter the PIN to continue.')",
+      "replace": "setNotice(null)",
+      "test": {
+        "file": "tests/e2e/dashboard.spec.ts",
+        "title": "S18 · the session expires during use",
+        "project": "mobile-chrome"
+      }
+    }
+  ],
+  "results": {
+    "E1": {
+      "verdict": "KILLED",
+      "commit": "4c991a8",
+      "date": "2026-12-08",
+      "failed": [
+        "[mobile-chrome] Home · dashboard › S10 · hiding removes every amount from the page and the accessibility tree, colour included (DASH-02) @p1"
+      ]
+    },
+    "E2": {
+      "verdict": "KILLED",
+      "commit": "4c991a8",
+      "date": "2026-12-08",
+      "failed": [
+        "[mobile-chrome] Home · dashboard › S10 · hiding removes every amount from the page and the accessibility tree, colour included (DASH-02) @p1"
+      ]
+    },
+    "E3": {
+      "verdict": "KILLED",
+      "commit": "4c991a8",
+      "date": "2026-12-08",
+      "failed": [
+        "[mobile-chrome] Home · dashboard › S11 · hidden stays hidden across History, back and a reload; a new tab starts visible (DASH-02) @p1"
+      ]
+    },
+    "E4": {
+      "verdict": "KILLED",
+      "commit": "4c991a8",
+      "date": "2026-12-08",
+      "failed": [
+        "[mobile-chrome] Home · dashboard › S12 · trend states (DASH-03) › falling → \"−12.3 %\" (DASH-03) @p2"
+      ]
+    },
+    "E5": {
+      "verdict": "KILLED",
+      "commit": "4c991a8",
+      "date": "2026-12-08",
+      "failed": [
+        "[mobile-chrome] Home · dashboard › S13 · recent: newest first, with channel, status and signed amount; See all opens History (DASH-04) @p1"
+      ]
+    },
+    "E6": {
+      "verdict": "KILLED",
+      "commit": "4c991a8",
+      "date": "2026-12-08",
+      "failed": [
+        "[mobile-chrome] Home · dashboard › S14 · Request and Convert are announced as unavailable and do nothing – by mouse or keyboard (DASH-01) @p2"
+      ]
+    },
+    "E7": {
+      "verdict": "KILLED",
+      "commit": "4c991a8",
+      "date": "2026-12-08",
+      "failed": [
+        "[mobile-chrome] Session expiry during use › S18 · the session expires during use → PIN screen that says why; the PIN starts fresh (AUTH-06) @p1"
+      ]
+    }
+  }
+}

@@ -15,7 +15,7 @@ export const MAX_AMOUNT_CENTS: Cents = 100_000_000
  * Accepts "12", "12.5", "12,50" (Slovak comma) and spaces as thousands separators.
  */
 export function parseAmount(input: string): AmountResult {
-  const value = input.replace(/\s+/g, '').replace(',', '.')
+  const value = input.replace(/\s/g, '').replace(',', '.')
 
   if (value === '') return { ok: false, reason: 'EMPTY' }
 

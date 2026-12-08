@@ -40,8 +40,43 @@ describe('seedSandbox', () => {
     for (const t of sandbox.transactions) expect(t.id).toMatch(/^tx_0f1e2d3c_\d{2}$/)
   })
 
-  it.each(['', '0F1E2D3C', '0f1e2d3', 'xyzxyzxy', '6282f31c-0c2a'])('rejects an invalid prefix %j', (prefix) => {
+  // the last two end in 8 valid hex characters: a prefix cut out of something longer must not pass (#83, W4)
+  it.each(['', '0F1E2D3C', '0f1e2d3', 'xyzxyzxy', '6282f31c-0c2a', 'a0f1e2d3c', 'tx_0f1e2d3c'])('rejects an invalid prefix %j', (prefix) => {
     expect(() => seedSandbox(ID, NOW, prefix)).toThrow(/8 lowercase hex/)
+  })
+
+  // Found by mutation testing (W4, journal 6.12): "newest first, all in the past" also held when every
+  // transaction was booked within the same second. The trend (30 days) and paging need a real spread.
+  it('the demo history spans the last three weeks: newest within the hour, oldest inside the 30-day trend window (DASH-03)', () => {
+    const ageDays = sandbox.transactions.map((t) => (NOW.getTime() - Date.parse(t.bookedAt)) / 86_400_000)
+    expect(Math.min(...ageDays)).toBeLessThan(1 / 24)
+    expect(Math.max(...ageDays)).toBeGreaterThan(14)
+    expect(Math.max(...ageDays)).toBeLessThan(30)
+  })
+
+  // The demo content is a product decision, not filler: the live tests search for these names, the README
+  // shows them, and every channel tag on Home comes from one of these rows. Mutation testing (W4) showed that
+  // seven of the labels could change without any test noticing.
+  it('the demo content is exactly these 12 transactions, newest first (DASH-01)', () => {
+    expect(sandbox.transactions.map((t) => [t.name, t.type, t.category, t.amountCents])).toEqual([
+      ['Lidl', 'spending', 'Groceries', -3890],
+      ['Martin K.', 'income', 'Transfer in', 12000],
+      ['Bistro Kaviareň', 'spending', 'Food', -460],
+      ['Spotify', 'bills', 'Subscription', -1099],
+      ['Qavant s.r.o.', 'income', 'Invoice payment', 20240],
+      ['Orange SK', 'bills', 'Mobile', -1900],
+      ['Tesco', 'spending', 'Groceries', -5214],
+      ['Demo Corp', 'income', 'Salary', 185000],
+      ['ZSE Energia', 'bills', 'Electricity', -6400],
+      ['Bolt', 'spending', 'Transport', -890],
+      ['Jana N.', 'income', 'Transfer in', 2500],
+      ['Netflix', 'bills', 'Subscription', -1199],
+    ])
+  })
+
+  it('the account has a holder for Home and is in EUR (DASH-01)', () => {
+    expect(sandbox.account.holder.length).toBeGreaterThan(0)
+    expect(sandbox.account.currency).toBe('EUR')
   })
 
   it('is deterministic – same input, same sandbox', () => {

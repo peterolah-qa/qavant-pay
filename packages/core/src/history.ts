@@ -38,7 +38,7 @@ export function queryTransactions(transactions: Transaction[], query: HistoryQue
   const matches = transactions.filter(
     (t) =>
       (type === 'all' || t.type === (type as TxType)) &&
-      (needle === '' || normalizeText(`${t.name} ${t.category}`).includes(needle)),
+      normalizeText(`${t.name} ${t.category}`).includes(needle), // ''.includes('') is true: no special case needed (W4)
   )
 
   let start = 0

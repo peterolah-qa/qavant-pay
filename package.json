@@ -17,11 +17,15 @@
     "test:db": "TEST_DATABASE_URL=postgres://qp:qp@localhost:5433/qavant_test vitest run",
     "ai:rules": "node ../qavant-qa-workflow/scripts/render-agents.mjs qa-workflow.config.json",
     "ai:check": "node ../qavant-qa-workflow/scripts/render-agents.mjs qa-workflow.config.json --check",
-    "ai:guard": "node ../qavant-qa-workflow/scripts/lint-tests.mjs qa-workflow.config.json"
+    "ai:guard": "node ../qavant-qa-workflow/scripts/lint-tests.mjs qa-workflow.config.json",
+    "ai:mutation": "node ../qavant-qa-workflow/scripts/mutation.mjs qa-workflow.config.json --all",
+    "ai:faults": "node ../qavant-qa-workflow/scripts/faults.mjs qa-workflow.config.json"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
     "@playwright/test": "1.63.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "^24.13.3",
     "@types/pg": "^8.23.1",
     "esbuild": "0.28.2",
@@ -31,5 +35,11 @@
   },
   "dependencies": {
     "pg": "8.23.1"
+  },
+  "overrides": {
+    "@stryker-mutator/core": {
+      "minimatch": "11.0.10",
+      "qs": "6.17.1"
+    }
   }
 }

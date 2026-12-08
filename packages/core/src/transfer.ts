@@ -45,7 +45,7 @@ export function sentTodayCents(transactions: Transaction[], now: Date): Cents {
 }
 
 function nextTransactionId(transactions: Transaction[]): string {
-  const [prefix] = transactions[0]?.id.match(/^tx_[0-9a-f]{8}/) ?? ['tx_00000000']
+  const prefix = transactions[0]?.id.slice(0, 11) ?? 'tx_00000000' // ids are tx_<8 hex>_<nn>, made only here and in seedSandbox
   const max = Math.max(0, ...transactions.map((t) => Number(t.id.split('_')[2]) || 0))
   return `${prefix}_${String(max + 1).padStart(2, '0')}`
 }

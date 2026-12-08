@@ -137,3 +137,19 @@ await slowSent
 await history.search.fill('bolt')
 await slowSettled // answered late, or cancelled by the app
 ```
+
+## L-008 · A Stryker disable switches off every mutant of that kind on the line
+**Source:** peterolah-qa/qavant-qa-workflow#5 (W4 mutation baseline, journal 6.12)
+**Why:** the first triage disabled the equivalent mutants with `// Stryker disable next-line <mutator>: reason`. Measured afterwards: the 55 disables hid **41 mutants that the tests kill**, because a disable covers every mutant of that mutator on the line, not the one meant. The seed-table disable even hid the transaction types the filters depend on. Rewriting the code removed every equivalent mutant; 0 disables, 100 % of 613 detected.
+
+**Don't**
+```ts
+// Stryker disable next-line ConditionalExpression: `now < null` is false, the null check only narrows the type
+return state.lockedUntil !== null && now < state.lockedUntil // also hides 3 mutants the tests kill
+```
+
+**Do**
+```ts
+// write it so the equivalent mutant cannot arise; then no disable is needed
+return now < (state.lockedUntil ?? -Infinity)
+```
