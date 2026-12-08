@@ -34,6 +34,7 @@ Kept as proposed; the order (nightly before the remaining v1.0 items) was Peter'
 | cancelled / skipped → nothing | unit | … › cancelled / skipped → none (API-07) | mutant N2 "a cancelled run closes the issue" killed |
 | the real API calls | script against a fake GitHub | green, red, red, cancelled, green, green | exactly 1 issue, 2 comments, closed (journal 6.9) |
 | production really is tested | nightly run | `nightly.yml` via workflow_dispatch | first run green, 139 passed; a red night has not happened yet |
+| the issue carries the masked triage (W6) | unit | … › nightly issue text with the triage (API-07): appended collapsed / no triage → text unchanged / too long → cut, says where the rest is | 3 hand mutants killed (empty triage treated as present, no cut, a different section title) |
 
 ## 6 · Lessons
 
