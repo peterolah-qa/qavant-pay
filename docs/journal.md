@@ -318,7 +318,30 @@ Mutation tests today: 9 deliberate bugs, 8 caught at once; 1 survived (the recon
 - **gitleaks v8.30.1** (fixes CVE-2026-63728), built in CI with `go install`, so the Go checksum database verifies it; no binary hash typed by hand.
 - **The secret scan's first run on this repo: 2 findings, both false.** `generic-api-key` read the cookie test `'Path=/api', 'Max-Age=86400'` as the keyword *api* followed by a 13-character value: the session lifetime in seconds. Same line, two commits: the squash commit of PR #10 and its original branch commit, still on the Mac. The scan ran locally *before* the push, in the same `&&` chain, so the chain stopped and nothing red reached CI. Fixed with `.gitleaks.toml`: the default rules plus one exception, limited to that rule and to a value that is exactly `Max-Age=<digits>`, with the reason written next to it. Fingerprints in `.gitleaksignore` would have been the lazy option: they name one commit, and the next edit of that line would raise it again.
 - **Released:** `qavant-qa-workflow` PR #11 merged, tag **v1.2.0**, moving tag `v1` follows it, so Qavant Pay picks it up without touching its CI. The self-check passed on the Mac (with gitleaks installed, both secret-scan controls ran instead of being skipped) and in CI in 40 s.
-- **Required checks:** *Guardrails / Test lint* and *Guardrails / Secret scan* join the ruleset after their first green run on `main`.
+- **Required checks (5 now):** the ruleset got *Guardrails / Test lint* and *Guardrails / Secret scan* next to the three from 6.9. It was applied one step early, before the first run that reports those names; PR #90 then reported exactly these names, so nothing was blocked. The right order is still: first see the check names in a green run, then require them.
+- **Proven in PR #90:** all 5 required checks green. Test lint 8 s, Secret scan 35 s (gitleaks built from source included), and the API pagination test asserted its 3 pages against the deploy preview. The lesson PR carried the `ai-lesson` label, so the gate checked that L-007 was really added.
+
+### 6.11 A test must say what it proves, and must pass five times (W3, 8 Dec 2026)
+- **What:** `qavant-qa-workflow` v1.3.0 adds the QA gate and burn-in. **QA gate** (required check *QA gate / Traceability*): every test a PR *adds* names a requirement ID in its title or a describe around it, the ID is defined in `docs/requirements.md`, a qa-trace mentions it, and a trace the PR touches has its sections (status, requirement, human decision, seen failure, lessons). Titles are read from the syntax tree, not with a regex, so `test.describe`, `it.each` and template literals count. **Burn-in** (inside *Playwright vs Netlify deploy*): every spec the PR touches, directly or through a page object, fixture or mock it imports, runs 5× with no retries against the deploy preview.
+- **Why "new tests only":** measured first. **94 of 244 tests (39 %) carry a requirement ID**: unit 32/93, integration 6/30, API 14/41, E2E 42/80. Requiring IDs everywhere would have turned the first PR red for old debt and taught people to switch the gate off. So the gate stops *new* debt, and `--debt` prints the old one on every run. A renamed test is a new test, so the debt cannot be dodged by editing titles.
+- **Replayed on six past PRs:**
+
+  | PR | new tests | gate |
+  | --- | --- | --- |
+  | #86 R1 Home, the first feature built with the workflow | 33 | ✔ passes |
+  | #85 F1/F2 security fix | 14 | ✘ 11 tests without an ID |
+  | #52 a11y | 9 | ✘ 9 without an ID |
+  | #51 History | 20 | ✘ 11 without an ID, no trace, IDs not yet defined |
+  | #50 Transfer | 26 | ✘ 7 without an ID, no trace, IDs not yet defined |
+  | #90 W2 | 0 | ✔ (only edits) |
+
+  The gate separates the work done with the workflow from the work done before it, which is what it is for.
+- **First real finding: my own work from this morning.** The test for **API-07** (#75, nightly) had no trace. Written now as `docs/qa-trace/API-07-nightly.md`, marked as written after the fact, built only from the PR, this journal and the commands run at the time.
+- **Burn-in seen failing:** a test made flaky on purpose (green on run 1, red on run 4). A normal run: **1 passed**. Burn-in: **4 passed, 1 failed, exit 1**. With no retries, flakiness cannot hide behind a second attempt.
+- **Burn-in scope:** R1 replayed: a change to the shared `mock-bank.ts` touches 13 specs; above `--max 10` only the 5 specs that changed themselves are burned in (the whole suite already ran once in the same job). History #51 replayed: `fixtures.ts` changed, so the 4 specs importing it join the 3 changed ones.
+- **The gates test themselves:** the workflow's self-check builds a throwaway repository and runs 9 QA-gate cases (old test edited ✔, renamed without an ID ✘, undefined ID ✘, trace without "Seen failure" ✘ …) and 5 burn-in cases (a mock two imports away picks the right spec and not the other one). Control of the control: switching off the trace check or the import graph makes the self-check fail.
+- **PR template** (`.github/pull_request_template.md`): what and why, requirement IDs, tests per layer, *seen failure*, qa-trace, **AI use** (what the AI proposed, what a human changed). The gate checks the tests and the trace; the template asks for what a machine cannot check.
+- **CI wiring:** the Playwright container gets `git` and the full history for the burn-in. This PR touches no spec, so its burn-in only says "nothing to burn in"; the wiring is proven by a throwaway PR that changes one spec and is closed without merging.
 
 ---
 

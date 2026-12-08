@@ -52,6 +52,10 @@
           {
             "context": "Guardrails / Secret scan",
             "integration_id": 15368
+          },
+          {
+            "context": "QA gate / Traceability",
+            "integration_id": 15368
           }
         ]
       }
