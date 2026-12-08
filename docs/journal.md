@@ -289,6 +289,13 @@ Mutation tests today: 9 deliberate bugs, 8 caught at once; 1 survived (the recon
 - **Mutation total for R1: 14 mutants, 14 killed** (7 core and API, 7 UI), plus one invalid that is not counted.
 - **Numbers after R1, locally:** 255 unit + integration tests on real Postgres (+31 since 6.4), 82 E2E on mobile and desktop (+14), API suite 46/47 against the real function bundle (the 1 is the lab's own `Secure` artefact, 6.5). Requirements DASH-01…06 and AUTH-06 are now **covered**; `tests/unit/requirements.test.ts` refused to accept DASH-06 as covered until the budget tests carried its ID.
 
+### 6.8 R1 shipped – the first feature built end to end through the AI QA workflow (8 Dec 2026)
+- **Merged as #86** (closes #62), labelled `ai-lesson`; the `ai-rules` gate confirmed that the PR adds a lesson (L-006).
+- **Proven on the real deployment, not only locally:** the deploy preview of the PR and then production each ran **139 tests, 0 skipped** (121 before R1). The difference is exactly the new tests: 3 API (dashboard contract, operational ID vs the real cookie, transaction ids vs the real cookie), 14 E2E and the live smoke, which on production showed the operational ID and +86.6 % computed from the real seed.
+- **The whole trace is in the repository:** `docs/qa-trace/R1-home-dashboard.md` goes from the AI proposal (10 risks, 5 open questions, 18 scenarios with layer and mutant) through the human decision, the changes found while implementing, to the test and the seen failure for every kept scenario. Two security findings came out of the design step before any code was written (F1 #83, F2 #84).
+- **What the workflow changed in practice:** the layer filter kept the expensive part small (29 unit tests carry the maths, the E2E tests only what needs a browser); the "seen failure" rule found a leak (trend colour), a gap in the mock (session expiry) and two false reds (a control that did not run, a mutant killed by the compiler); the requirements test refused a "covered" requirement without a test.
+- **W1 of the workflow is done by its own definition:** a real feature was designed and generated with its rules, and its lessons now include pairs from real reviews of this work (L-005, L-006).
+
 ---
 
 ## Numbers (after R0, 29 Oct 2026)

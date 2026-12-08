@@ -1,6 +1,6 @@
 # QA trace · R1 · PIN + Home dashboard (#62)
 
-**Status:** 4 · implemented and proven locally (journal 6.5–6.7) → PR
+**Status:** 5 · merged in #86, proven on the deploy preview and on production (139 tests, 0 skipped; journal 6.8)
 **Workflow:** [qavant-qa-workflow v1.1.0](https://github.com/peterolah-qa/qavant-qa-workflow/tree/v1.1.0), prompts [test-design](https://github.com/peterolah-qa/qavant-qa-workflow/blob/v1.1.0/prompts/test-design.md) + [layer-filter](https://github.com/peterolah-qa/qavant-qa-workflow/blob/v1.1.0/prompts/layer-filter.md)
 **Inputs read:** issue #62, `docs/design/PRD.md` (Screen 1), `docs/design/home_dashboard.png`, `apps/web/src/screens/DashboardScreen.tsx`, `api/lib/views.ts`, `packages/core/src/seed.ts`, `transfer.ts`
 
