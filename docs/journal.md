@@ -215,6 +215,37 @@ Mutation tests today: 9 deliberate bugs, 8 caught at once; 1 survived (the recon
 
 ---
 
+## Phase 6 – v1.0 and a reusable AI QA workflow
+
+### 6.0 Review after a month: green, but nothing guards production (10 Nov 2026)
+- **State:** `main` at #73, CI green, 202 unit/integration + 68 E2E pass on a fresh checkout, `npm audit` 0. No commit since 29 Oct.
+- **Findings:** no nightly run against production (the last proof it works was the merge run); required status checks on `main` still not confirmed (R.4); the app is half redesigned (Home in the new shell, Transfer/History/Detail in the old layout); 9 colours hard-coded outside the tokens, Detail still has a green from the old lime palette (the same class of bug as 3.3); the board did not match reality (#27 and #38 practically done, #33 partly).
+- **Three-architect review** (test, platform, security/product) agreed on what comes before R1: versioned migrations and an API contract, a production watch and required checks, visual regression per screen instead of at the end.
+- **Decisions:** functions stay in Ohio (321 ms is enough, the move is a week of work with no new evidence, 2 : 1 against). R6 Stats and R7 Vaults move after the case study. Complexity goes into depth (cross-feature scenarios, invariants, property-based and model-based tests, a requirement-to-test matrix, ADRs, a threat model), not into more screens.
+
+### 6.1 The journal audited against the code (7 Dec 2026)
+- **Promised and not done:** visual regression (3.3 called it "the next step"), required checks (R.4), GIF and published report (R.5), the security claims as real features (R.0), the case study (1.1), deleting the old Frankfurt database project (1.2, P.2).
+- **Problems in the journal itself:** phase 4 (mobile) never happened, so the numbering jumps from 3b to 5 without a word; two numbers tables; the decisions from 10 Nov lived only in chat documents.
+- **New security finding:** `POST /api/session` creates a sandbox for anyone without a cookie and has no limit. A script can fill the free database. Now an issue.
+- **Decision:** phase 4 (Android, #40–42) is deferred to v2. A mobile browser project (Pixel 7) already runs on every PR; native-emulator runs add cost without new evidence for v1.0.
+- **Lesson:** a journal is also a list of promises. Audit it like a test suite: every "next step" either happened, or is closed with a reason.
+
+### 6.2 The AI workflow becomes a product of its own (7–8 Dec 2026)
+- **Ask:** the AI workflow must be visible, actively used, and portable to the next project. A document about a workflow is none of those.
+- **Two external reviews** of the first draft were taken in:
+  - Mutation testing belongs on the logic layer (Stryker, incremental, changed files only); E2E is verified with fault injection through `page.route()`. Qavant Pay already does the latter (`mockBank`, 2.5) and did its 24 mutants by hand on purpose.
+  - The AI needs live context (Playwright MCP, accessibility tree), or it invents locators.
+  - Cheap generated E2E tests are expensive to keep: every scenario first goes through a layer filter (E2E, API or unit).
+  - The mechanical part of review goes into automatic gates (lint rules, burn-in of changed specs); the human reviews the oracle and the coverage.
+  - Rules learn from review (Do/Don't pairs with real code), prompts are versioned, state is prepared through API and fixtures.
+  - The workflow itself is measured with a **golden set**. This journal already is one: 7 real bugs with a known cause (1.1, 2.1, 2.3, 2.4, 2.6, P.3, R.3).
+  - Security by construction: synthetic data, masked logs before anything goes to an AI, secret scanning. An "enterprise zero-retention endpoint" is not claimed, because this project does not use one.
+- **Design:** a separate repository, `peterolah-qa/qavant-qa-workflow`, with reusable GitHub workflows called `@v1`. Qavant Pay is its first user; a second repository adopts it through `init.mjs` as the proof of portability. No self-healing: the AI suggests, a human decides.
+- **Scope decision:** first the workflow and R1 built through it (the first qa-trace), then the remaining v1.0 items. v1.0 = everything the app shows is finished, tested and honest; R2–R9 are the v2 roadmap.
+- **Board:** milestones `v1.0` and `v2` in qavant-pay, `v1` in the workflow repo, issues W0–W7 and the v1.0 items, created by `scripts/board/2026-12-08-v1-and-workflow.sh`. The script checks before it creates, so running it twice changes nothing (the duplicates #59/#60 came from a script that did not).
+
+---
+
 ## Numbers (after R0, 29 Oct 2026)
 
 | Layer | Tests |
