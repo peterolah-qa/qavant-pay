@@ -1,0 +1,47 @@
+# #75 – production is checked every night, not only when someone merges.
+# The whole suite (API, UI with the mocked bank, live journeys) against the real domain visitors use.
+# A failure opens ONE issue (label nightly-failure); further failed nights comment on it; the first green night closes it.
+name: Nightly · production
+
+on:
+  schedule:
+    - cron: '17 3 * * *' # 03:17 UTC = 04:17 / 05:17 in Bratislava – off the hour, before the working day
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  production:
+    name: Playwright vs production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    env:
+      BASE_URL: https://pay.qavant.dev
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci
+      - name: What is deployed
+        run: node -e "fetch(process.env.BASE_URL + '/version.json').then((r) => r.text()).then(console.log)"
+      - name: Run Playwright
+        id: tests
+        run: npx playwright test
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: nightly-report
+          path: playwright-report/
+          retention-days: 14
+      - name: Open, update or close the nightly issue
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OUTCOME: ${{ steps.tests.outcome }}
+        run: node scripts/nightly-issue.mjs

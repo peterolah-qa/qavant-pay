@@ -296,6 +296,14 @@ Mutation tests today: 9 deliberate bugs, 8 caught at once; 1 survived (the recon
 - **What the workflow changed in practice:** the layer filter kept the expensive part small (29 unit tests carry the maths, the E2E tests only what needs a browser); the "seen failure" rule found a leak (trend colour), a gap in the mock (session expiry) and two false reds (a control that did not run, a mutant killed by the compiler); the requirements test refused a "covered" requirement without a test.
 - **W1 of the workflow is done by its own definition:** a real feature was designed and generated with its rules, and its lessons now include pairs from real reviews of this work (L-005, L-006).
 
+### 6.9 Production is watched every night, and `main` only takes green checks (#75, 8 Dec 2026)
+- **Why now:** the review on 10 Nov (6.0) found that the last proof of a working production was the merge run. A month passed with nobody checking it, and an unpaid hosting bill (6.3) was exactly the kind of failure that would have gone unnoticed.
+- **Nightly run:** `.github/workflows/nightly.yml` runs the whole suite (API, UI with the mocked bank, live journeys) every night against **https://pay.qavant.dev**, the domain visitors use, not the Netlify alias the merge run uses. So DNS and the certificate are part of the check.
+- **One issue per outage:** `scripts/nightly-issue.mjs` opens one issue (label `nightly-failure`) on the first failed night, comments on it for every further one, and closes it on the first green night. The decision is a pure function with 7 unit tests and 3 killed mutants (a new issue every night, a cancelled run closing the issue, never closing). The side-effecting part was run against a local fake GitHub through a whole outage: green, red, red, cancelled, green, green → exactly **1 issue, 2 comments, closed**. The duplicates of #59/#60 cannot happen here.
+- **Required checks:** `scripts/board/ruleset-main.json` (a GitHub ruleset) makes `main` accept only a pull request whose three checks are green: *Lint · typecheck · build*, *Playwright vs Netlify deploy*, *AI rules*. No bypass. This closes the gap from R.4, where a merge went through before the checks had even started.
+- **A warning treated as a finding (P.5 again):** `actions/upload-artifact@v5` ran on Node 20, which GitHub retires. Moved to v6 (Node 24, a year old). `setup-node@v7` exists but is one week old, so it waits; `checkout@v5` and `setup-node@v5` already run on Node 24.
+- **New requirement API-07** (production tested nightly, one issue per outage), covered by the unit tests above.
+
 ---
 
 ## Numbers (after R0, 29 Oct 2026)

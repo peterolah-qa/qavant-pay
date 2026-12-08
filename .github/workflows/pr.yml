@@ -60,7 +60,7 @@ jobs:
         run: npx playwright test
       - name: Upload report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6 # v5 ran on Node 20, which GitHub retires (journal 6.9)
         with:
           name: playwright-report
           path: playwright-report/
