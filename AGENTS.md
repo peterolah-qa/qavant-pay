@@ -147,3 +147,23 @@ await transfer.openFromDashboard()
 const bank = await mockBank(page, { loggedIn: true })
 await openTransfer(page, dashboard, transfer)
 ```
+
+### L-005 · A control run must prove that the fault was injected
+
+**Source:** peterolah-qa/qavant-pay#84 (journal 6.4)
+**Why:** a control meant to break `docs/requirements.md` used a pattern that matched nothing; the check that followed matched another row, so the unchanged file "passed" and the test looked unable to fail. A control that did not run looks exactly like a green result (same trap as journal R.3).
+
+**Don't**
+```ts
+// silently replaces nothing when OLD is not in the file – the "control" proves nothing
+await writeFile(file, (await readFile(file, 'utf8')).replace(OLD, NEW))
+```
+
+**Do**
+```ts
+const before = await readFile(file, 'utf8')
+expect(before.split(OLD), 'OLD must occur exactly once').toHaveLength(2)
+const after = before.replace(OLD, NEW)
+expect(after, 'the fault was not injected').not.toBe(before)
+await writeFile(file, after)
+```

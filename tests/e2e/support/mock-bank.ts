@@ -26,7 +26,7 @@ export const MOCK_NOW = new Date('2026-10-03T16:00:00Z') // 18:00 in Bratislava
  * The same 12 seeded transactions the real server creates (seedSandbox from @qavant-pay/core),
  * with fixed dates and ids tx_aaaaaaaa_01 … _12. Lidl / Martin K. / Bistro Kaviareň are "Today".
  */
-export const MOCK_TRANSACTIONS: Transaction[] = seedSandbox('aaaaaaaa-0000-4000-8000-000000000000', MOCK_NOW).transactions
+export const MOCK_TRANSACTIONS: Transaction[] = seedSandbox('aaaaaaaa-0000-4000-8000-000000000000', MOCK_NOW, 'aaaaaaaa').transactions
 export const MOCK_RECENT = MOCK_TRANSACTIONS.slice(0, 4)
 
 /** Default PIN behaviour = the real server: 1234 is correct, 3 wrong attempts lock for 30 s. */

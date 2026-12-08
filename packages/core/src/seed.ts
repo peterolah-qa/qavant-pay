@@ -59,8 +59,14 @@ const SEED: Array<[minutesAgo: number, name: string, type: TxType, category: str
 
 export const SEED_BALANCE_CENTS: Cents = 428_052
 
-export function seedSandbox(id: string, now: Date): Sandbox {
-  const prefix = id.replace(/-/g, '').slice(0, 8)
+/**
+ * The visitor's demo sandbox. `transactionIdPrefix` must NOT be derived from `id` by cutting it:
+ * `id` is the session secret, and transaction ids are public (URLs, history, screenshots).
+ * The API derives it with a one-way hash (api/lib/public-id.ts).
+ */
+export function seedSandbox(id: string, now: Date, transactionIdPrefix: string): Sandbox {
+  if (!/^[0-9a-f]{8}$/.test(transactionIdPrefix)) throw new Error('transactionIdPrefix must be 8 lowercase hex characters')
+  const prefix = transactionIdPrefix
   return {
     id,
     createdAt: now.toISOString(),

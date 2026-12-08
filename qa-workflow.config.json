@@ -92,6 +92,7 @@
   "requirements": {
     "idPattern": "^(AUTH|TRF|BR|HIST|DET|DASH|API|VIS|MOB)-\\d{2}$",
     "sources": [
+      "docs/requirements.md",
       "docs/design/PRD.md",
       "docs/journal.md"
     ]

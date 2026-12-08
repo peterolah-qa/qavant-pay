@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeText, queryTransactions, seedSandbox, type HistoryPage } from '@qavant-pay/core'
 
-const { transactions } = seedSandbox('6282f31c-0c2a-470c-b488-b42e84ba2d7b', new Date('2026-10-03T12:00:00Z'))
+const { transactions } = seedSandbox('6282f31c-0c2a-470c-b488-b42e84ba2d7b', new Date('2026-10-03T12:00:00Z'), '6282f31c')
 
 const page = (query: Parameters<typeof queryTransactions>[1]): HistoryPage => {
   const result = queryTransactions(transactions, query)
