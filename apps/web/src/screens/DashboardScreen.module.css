@@ -1,127 +1,340 @@
+/* Home (R1) – Stitch "home_dashboard" in Ion Violet. Colours come only from tokens.css (no hex here: #76). */
 .screen {
-  /* inside the app shell, which provides the page margins (R1 redesigns this screen) */
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 24px;
-}
-
-.greeting {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--surface-2);
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-}
-
-.name {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  gap: 22px;
 }
 
 .muted {
   margin: 0;
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 
-.card {
-  border-radius: 28px;
-  padding: 24px;
-  background: var(--surface-1);
-  border: 1px solid #262c37;
+/* ---------- balance card ---------- */
+.hero {
+  border-radius: var(--radius-xl);
+  padding: 22px 20px 18px;
+  background: var(--surface-low);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .skeleton {
-  height: 140px;
+  height: 220px;
   animation: pulse 1.2s ease-in-out infinite;
 }
 
 @keyframes pulse {
-  50% { opacity: 0.5; }
+  50% {
+    opacity: 0.5;
+  }
 }
 
-.cardTop {
+.opId {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.opId span {
+  color: var(--on-surface-variant);
+  margin-left: 6px;
+}
+
+.welcome {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.balanceRow {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-}
-
-.chip {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 5px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  color: var(--text-2);
+  gap: 10px;
 }
 
 .balance {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 44px;
+  font-size: 42px;
   font-weight: 600;
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.05;
+  min-height: 44px;
+}
+
+.eye {
+  width: 44px; /* WCAG 2.5.8: target ≥ 24 px; 44 px for thumbs */
+  height: 44px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: transparent;
+  color: var(--on-surface-variant);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.eye[aria-pressed='true'] {
+  color: var(--violet);
+  background: var(--surface-mid);
+}
+
+.trendLine {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trendPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--surface-mid);
+  color: var(--on-surface-variant);
+}
+
+.up {
+  color: var(--mint);
+}
+
+.down {
+  color: var(--negative);
+}
+
+.flat {
+  color: var(--on-surface-variant);
+}
+
+.pockets {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  gap: 10px;
+}
+
+.pocket {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--surface-mid);
+  color: var(--on-surface-variant);
+}
+
+.pocketActive {
+  background: var(--violet);
+  color: var(--on-violet);
+}
+
+.pocketCode {
+  letter-spacing: 0.06em;
+}
+
+/* ---------- action deck ---------- */
+.actions {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 10px;
+}
+
+.send {
+  min-height: 76px;
+  border-radius: var(--radius-lg);
+  background: var(--violet);
+  color: var(--on-violet);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 0 24px var(--glow-violet);
+}
+
+.send small {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.sendIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--on-violet) 14%, transparent);
+  display: grid;
+  place-items: center;
+}
+
+.soon {
+  min-height: 76px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--surface-high);
+  background: var(--surface-low);
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12px;
+  cursor: not-allowed;
+}
+
+.comingNote {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* ---------- recent activity ---------- */
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
 }
 
 .sectionTitle {
-  margin: 0 0 8px;
-  font-size: 17px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-mid);
+  color: var(--on-surface-variant);
+}
+
+.seeAll {
+  font-size: 14px;
   font-weight: 700;
+  color: var(--violet);
+  text-decoration: none;
 }
 
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+a.row {
+  color: inherit;
+  text-decoration: none;
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 10px 0;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-low);
 }
 
 .initial {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--surface-1);
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-mid);
   display: grid;
   place-items: center;
   font-weight: 700;
-  color: var(--text-2);
+  color: var(--on-surface-variant);
+}
+
+.initialIn {
+  color: var(--mint);
 }
 
 .rowText {
   flex-grow: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .rowName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 15px;
   font-weight: 600;
 }
 
+.tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-mid);
+  color: var(--on-surface-variant);
+}
+
+/* the tag text says the channel; colour only adds to it (WCAG 1.4.1) */
+.tagP2P,
+.tagAUTO {
+  color: var(--violet);
+}
+
+.tagTAP,
+.tagSEPA {
+  color: var(--mint);
+}
+
+.rowEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  white-space: nowrap;
+}
+
 .amount {
-  font-family: var(--font-display);
-  font-size: 16px;
+  font-family: var(--font-mono);
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -129,39 +342,8 @@
   color: var(--mint);
 }
 
-.actions {
-  display: flex;
-  gap: 10px;
-}
-
-.action {
-  flex-grow: 1;
-  height: 48px;
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--accent-ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.sectionHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
-.seeAll {
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-a.row {
-  color: inherit;
-  text-decoration: none;
+.status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
 }

@@ -12,9 +12,10 @@ type Status =
   | { kind: 'locked'; until: number } // epoch ms, from the server's retryInMs
   | { kind: 'error' }
 
-type Props = { onSuccess: () => void; onSessionLost: () => void }
+/** `notice`: why the PIN screen is shown again, e.g. the session expired during use (AUTH-06). */
+type Props = { onSuccess: () => void; onSessionLost: () => void; notice?: string | null }
 
-export function PinScreen({ onSuccess, onSessionLost }: Props) {
+export function PinScreen({ onSuccess, onSessionLost, notice = null }: Props) {
   const [digits, setDigits] = useState('')
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [now, setNow] = useState(() => Date.now())
@@ -93,6 +94,11 @@ export function PinScreen({ onSuccess, onSessionLost }: Props) {
         <p className={styles.demoPin} data-testid="pin-demo-hint">
           Demo PIN: 1234
         </p>
+        {notice && (
+          <p className={styles.notice} role="status" data-testid="pin-notice">
+            {notice}
+          </p>
+        )}
       </header>
 
       <div className={styles.feedback}>

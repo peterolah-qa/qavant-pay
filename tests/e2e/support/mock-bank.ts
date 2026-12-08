@@ -3,7 +3,8 @@
 // a response lost AFTER the bank booked the money …
 // It is stateful like the real server: a transfer lowers the balance and appears in "Recent".
 import type { Page, Route } from '@playwright/test'
-import { queryTransactions, seedSandbox, type Transaction, type TxFilter } from '@qavant-pay/core'
+import { balanceTrend, queryTransactions, seedSandbox, type Transaction, type Trend, type TxFilter } from '@qavant-pay/core'
+import { operationalId } from '../../../api/lib/public-id.ts'
 
 export type Reply = { status: number; body?: unknown } | 'network-error'
 
@@ -21,12 +22,15 @@ export const MOCK_ACCOUNT = { holder: 'Peter', ibanMasked: '•••• 7541', 
 
 /** "Now" of the mocked bank. Tests that show dates fix the browser clock to it (page.clock.setFixedTime). */
 export const MOCK_NOW = new Date('2026-10-03T16:00:00Z') // 18:00 in Bratislava
+const MOCK_SANDBOX_ID = 'aaaaaaaa-0000-4000-8000-000000000000'
+/** what the real server derives from the sandbox id (api/lib/public-id.ts) */
+export const MOCK_OPERATIONAL_ID = operationalId(MOCK_SANDBOX_ID)
 
 /**
  * The same 12 seeded transactions the real server creates (seedSandbox from @qavant-pay/core),
  * with fixed dates and ids tx_aaaaaaaa_01 … _12. Lidl / Martin K. / Bistro Kaviareň are "Today".
  */
-export const MOCK_TRANSACTIONS: Transaction[] = seedSandbox('aaaaaaaa-0000-4000-8000-000000000000', MOCK_NOW, 'aaaaaaaa').transactions
+export const MOCK_TRANSACTIONS: Transaction[] = seedSandbox(MOCK_SANDBOX_ID, MOCK_NOW, 'aaaaaaaa').transactions
 export const MOCK_RECENT = MOCK_TRANSACTIONS.slice(0, 4)
 
 /** Default PIN behaviour = the real server: 1234 is correct, 3 wrong attempts lock for 30 s. */
@@ -47,7 +51,10 @@ type Options = {
   onTransfer?: (request: TransferRequest, attempt: number) => TransferReply
   /** history list: answer with this instead, or answer normally but slower (delayMs) */
   onHistory?: (params: URLSearchParams, attempt: number) => Reply | { delayMs: number } | undefined
+  /** replace the computed 30-day trend, to show the states the seed cannot produce (negative, no base) */
+  trend?: Trend
 }
+
 
 export async function mockBank(page: Page, options: Options = {}) {
   let authenticated = options.loggedIn ?? false
@@ -61,21 +68,44 @@ export async function mockBank(page: Page, options: Options = {}) {
   /** query string of every history request – e.g. to prove the search is debounced */
   const historyRequests: URLSearchParams[] = []
 
-  const dashboard = () => ({ account: { ...MOCK_ACCOUNT, balanceCents }, recent: transactions.slice(0, 4) })
+  // the same shape and the same functions as api/lib/views.ts – only the clock is the fixed MOCK_NOW
+  const dashboard = () => ({
+    account: { ...MOCK_ACCOUNT, balanceCents },
+    recent: transactions.slice(0, 4),
+    operationalId: MOCK_OPERATIONAL_ID,
+    trend: options.trend ?? balanceTrend(balanceCents, transactions, MOCK_NOW),
+  })
+
+  // AUTH-06: like the server after the 24 h expiry – every call with the old cookie is 401 SESSION_EXPIRED,
+  // and the next app start creates a NEW sandbox (fresh seed, PIN required).
+  let expired = false
+  const sessionExpired = (route: Route) => json(route, 401, { code: 'SESSION_EXPIRED', message: 'Session not found or expired' })
 
   // app start – like the server: PIN already entered → 'app' + dashboard data, otherwise 'pin'
-  await page.route('**/api/session', (route) =>
-    authenticated ? json(route, 200, { stage: 'app', dashboard: dashboard() }) : json(route, 201, { stage: 'pin' }),
-  )
+  await page.route('**/api/session', (route) => {
+    if (expired) {
+      expired = false
+      authenticated = false
+      balanceCents = MOCK_ACCOUNT.balanceCents
+      transactions.splice(0, transactions.length, ...MOCK_TRANSACTIONS)
+      return json(route, 201, { stage: 'pin' })
+    }
+    return authenticated ? json(route, 200, { stage: 'app', dashboard: dashboard() }) : json(route, 201, { stage: 'pin' })
+  })
   await page.route('**/api/dashboard', (route) =>
-    authenticated ? json(route, 200, dashboard()) : json(route, 401, { code: 'PIN_REQUIRED' }),
+    expired ? sessionExpired(route) : authenticated ? json(route, 200, dashboard()) : json(route, 401, { code: 'PIN_REQUIRED' }),
   )
   await page.route('**/api/account', (route) =>
-    authenticated ? json(route, 200, { ...MOCK_ACCOUNT, balanceCents }) : json(route, 401, { code: 'PIN_REQUIRED' }),
+    expired
+      ? sessionExpired(route)
+      : authenticated
+        ? json(route, 200, { ...MOCK_ACCOUNT, balanceCents })
+        : json(route, 401, { code: 'PIN_REQUIRED' }),
   )
   await page.route('**/api/demo/session', (route) => json(route, 201, { expiresAt: '2099-01-01T00:00:00Z' }))
   // list: the REAL filter/search/pagination code from core, so the mock cannot drift from the server
   await page.route('**/api/transactions?*', async (route) => {
+    if (expired) return sessionExpired(route)
     const params = new URL(route.request().url()).searchParams
     historyRequests.push(params)
     const special = options.onHistory?.(params, historyRequests.length)
@@ -94,6 +124,7 @@ export async function mockBank(page: Page, options: Options = {}) {
   })
   // detail: only ids of THIS sandbox exist, everything else is 404 (like the IDOR-safe server)
   await page.route('**/api/transactions/*', (route) => {
+    if (expired) return sessionExpired(route)
     const id = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '')
     const tx = transactions.find((t) => t.id === id)
     return tx ? json(route, 200, tx) : json(route, 404, { code: 'NOT_FOUND', message: 'Transaction not found' })
@@ -111,6 +142,7 @@ export async function mockBank(page: Page, options: Options = {}) {
   })
 
   await page.route('**/api/transfers', async (route) => {
+    if (expired) return sessionExpired(route)
     const request: TransferRequest = {
       idempotencyKey: await route.request().headerValue('idempotency-key'),
       body: route.request().postDataJSON() as Record<string, unknown>,
@@ -149,5 +181,12 @@ export async function mockBank(page: Page, options: Options = {}) {
     return json(route, 201, body)
   })
 
-  return { transferRequests, historyRequests }
+  return {
+    transferRequests,
+    historyRequests,
+    /** the 24 h session ends now: the next API call gets 401 SESSION_EXPIRED (AUTH-06) */
+    expireSession: () => {
+      expired = true
+    },
+  }
 }

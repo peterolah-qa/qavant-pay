@@ -15,7 +15,7 @@ function recordApiCalls(page: Page): string[] {
 }
 
 test.describe('Performance budget · API calls (mocked API)', () => {
-  test('first visit: PIN screen after 1 call, dashboard after 1 more @perf @p1', async ({ page, pin, dashboard }) => {
+  test('first visit: PIN screen after 1 call, dashboard after 1 more (DASH-06) @perf @p1', async ({ page, pin, dashboard }) => {
     await mockBank(page)
     const calls = recordApiCalls(page)
 
@@ -28,7 +28,7 @@ test.describe('Performance budget · API calls (mocked API)', () => {
     expect(calls).toEqual(['POST /api/session', 'POST /api/auth/pin']) // dashboard data came with the PIN answer
   })
 
-  test('returning visitor (PIN already entered): dashboard after 1 call @perf @p1', async ({ page, dashboard }) => {
+  test('returning visitor (PIN already entered): dashboard after 1 call (DASH-06) @perf @p1', async ({ page, dashboard }) => {
     await mockBank(page, { loggedIn: true })
     const calls = recordApiCalls(page)
 

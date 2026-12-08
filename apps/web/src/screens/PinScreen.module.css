@@ -150,3 +150,14 @@
   background: transparent;
   color: var(--text-muted);
 }
+
+/* AUTH-06: why the PIN is asked again */
+.notice {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-mid);
+  color: var(--on-surface-variant);
+  font-size: 14px;
+  text-align: center;
+}

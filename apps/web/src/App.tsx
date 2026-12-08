@@ -87,11 +87,20 @@ export default function App() {
     void resolveStage().then(setStage)
   }, [])
 
+  // AUTH-06: why the PIN screen is shown again. Set only when the session ended during use,
+  // not on a normal start or after a network error.
+  const [notice, setNotice] = useState<string | null>(null)
+
   // after a lost session or a failed start: show the spinner again and re-resolve
   const restart = useCallback(() => {
     setStage('loading')
     load()
   }, [load])
+
+  const sessionLost = useCallback(() => {
+    setNotice('Your session has ended, so the demo starts again with fresh data. Enter the PIN to continue.')
+    restart()
+  }, [restart])
 
   useEffect(() => {
     load()
@@ -118,8 +127,17 @@ export default function App() {
         </main>
       )}
 
-      {stage === 'pin' && <PinScreen onSuccess={() => setStage('app')} onSessionLost={restart} />}
-      {stage === 'app' && <Routes onSessionLost={restart} />}
+      {stage === 'pin' && (
+        <PinScreen
+          notice={notice}
+          onSuccess={() => {
+            setNotice(null)
+            setStage('app')
+          }}
+          onSessionLost={sessionLost}
+        />
+      )}
+      {stage === 'app' && <Routes onSessionLost={sessionLost} />}
     </>
   )
 }

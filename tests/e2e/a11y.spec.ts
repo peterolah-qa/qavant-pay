@@ -33,6 +33,16 @@ test.describe('Accessibility · WCAG 2.2 AA (axe)', () => {
     await expectNoA11yViolations(page, testInfo, 'dashboard')
   })
 
+  test('dashboard with amounts hidden, and the "—" trend (DASH-02) @a11y @p2', async ({ page, dashboard }, testInfo) => {
+    await mockBank(page, { loggedIn: true, trend: { windowDays: 30, startCents: 0, percent: null } })
+    await page.goto('/')
+    await expect(dashboard.recentTransactions).toHaveCount(4)
+    await expectNoA11yViolations(page, testInfo, 'dashboard-no-trend')
+    await dashboard.hideAmounts.click()
+    await expect(dashboard.hideAmounts).toHaveAttribute('aria-pressed', 'true')
+    await expectNoA11yViolations(page, testInfo, 'dashboard-hidden')
+  })
+
   test('transfer: form with errors, valid form, review, success @a11y @p2', async ({ page, dashboard, transfer }, testInfo) => {
     await mockBank(page, { loggedIn: true })
     await page.goto('/')
