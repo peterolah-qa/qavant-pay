@@ -25,6 +25,9 @@ jobs:
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     env:
       BASE_URL: https://pay.qavant.dev
+      # #77: exempts the suite from the 1-sandbox-per-hour limit (not from the global cap); the same value is a
+      # Netlify environment variable. Set by Peter, never printed (GitHub masks it, the triage masks secret env).
+      QP_CI_TOKEN: ${{ secrets.QP_CI_TOKEN }}
     steps:
       - uses: actions/checkout@v5
       - name: Check out the QA workflow (triage)

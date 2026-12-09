@@ -43,3 +43,12 @@ CREATE TABLE IF NOT EXISTS idempotency_keys (
   created_at  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (sandbox_id, key)
 );
+
+-- #77: how many sandboxes each client created in an hour (API-08). key_hash is an HMAC of the client's
+-- IPv4 address or IPv6 /64, never the address; rows of past windows are deleted by the next creation.
+CREATE TABLE IF NOT EXISTS sandbox_creations (
+  key_hash     text        NOT NULL,
+  window_start timestamptz NOT NULL,
+  count        integer     NOT NULL,
+  PRIMARY KEY (key_hash, window_start)
+);

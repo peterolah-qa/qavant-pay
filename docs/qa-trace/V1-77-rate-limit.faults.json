@@ -1,0 +1,181 @@
+{
+  "feature": "v1.0 · Rate limit on sandbox creation (#77)",
+  "trace": "docs/qa-trace/V1-77-rate-limit.md",
+  "note": "Each fault breaks one promise of API-08/API-09. The integration tests need real Postgres: TEST_DATABASE_URL=postgres://qp:qp@localhost:5433/qavant_test node ../qavant-qa-workflow/scripts/faults.mjs qa-workflow.config.json docs/qa-trace/V1-77-rate-limit.faults.json --write",
+  "faults": [
+    {
+      "id": "L1",
+      "what": "off by one: the limit lets one sandbox too many through",
+      "file": "api/lib/store.ts",
+      "find": "AND (NOT $11 OR (SELECT count FROM hit) <= $12)",
+      "replace": "AND (NOT $11 OR (SELECT count FROM hit) <= $12 + 1)",
+      "test": {
+        "file": "tests/integration/rate-limit.test.ts",
+        "title": "the first N new sandboxes pass, the next gets 429"
+      }
+    },
+    {
+      "id": "L2",
+      "what": "a refused request at the global cap still uses the client's hour",
+      "file": "api/lib/store.ts",
+      "find": "SELECT $9, $10, 1 WHERE $11 AND (SELECT n FROM live) < $13",
+      "replace": "SELECT $9, $10, 1 WHERE $11",
+      "test": {
+        "file": "tests/integration/rate-limit.test.ts",
+        "title": "at the global cap: 503 DEMO_FULL"
+      }
+    },
+    {
+      "id": "L3",
+      "what": "the client chooses its address: a sent x-qp-client-ip is trusted",
+      "file": "api/functions/api.mts",
+      "find": "  headers.delete(CLIENT_IP_HEADER)\n",
+      "replace": "",
+      "test": {
+        "file": "tests/integration/rate-limit.test.ts",
+        "title": "a client-sent x-qp-client-ip is ignored"
+      }
+    },
+    {
+      "id": "L4",
+      "what": "every IPv6 address counts alone: one subscriber gets 2^64 sandboxes",
+      "file": "api/lib/rate-limit.ts",
+      "find": "groups.slice(0, 4).map((g) => g.toString(16))",
+      "replace": "groups.map((g) => g.toString(16))",
+      "test": {
+        "file": "tests/integration/rate-limit.test.ts",
+        "title": "every address of one IPv6 /64 is one client"
+      }
+    },
+    {
+      "id": "L5",
+      "what": "a request without a known address is waved through",
+      "file": "api/lib/create-sandbox.ts",
+      "find": "perHour: exempt ? null : perHour,",
+      "replace": "perHour: exempt || !req.headers.get(CLIENT_IP_HEADER) ? null : perHour,",
+      "test": {
+        "file": "tests/integration/rate-limit.test.ts",
+        "title": "a request without a known address is still limited"
+      }
+    },
+    {
+      "id": "L6",
+      "what": "the CI token also lifts the global cap",
+      "file": "api/lib/create-sandbox.ts",
+      "find": "    maxLive,\n  })",
+      "replace": "    maxLive: exempt ? Number.MAX_SAFE_INTEGER : maxLive,\n  })",
+      "test": {
+        "file": "tests/integration/rate-limit.test.ts",
+        "title": "at the global cap: 503 DEMO_FULL"
+      }
+    },
+    {
+      "id": "L7",
+      "what": "a short token counts as a secret",
+      "file": "api/lib/rate-limit.ts",
+      "find": "if (!configured || configured.length < 32 || !sent) return false",
+      "replace": "if (!configured || !sent) return false",
+      "test": {
+        "file": "tests/unit/rate-limit.test.ts",
+        "title": "exempts only an exact match with a configured token"
+      }
+    },
+    {
+      "id": "L8",
+      "what": "the old endpoint counts against someone else (the second door): its creations escape the client's counter",
+      "file": "api/routes/demo-session.ts",
+      "find": "const made = await createSandbox(req, now) // same limit as /api/session (#77)",
+      "replace": "const made = await createSandbox(new Request(req, { headers: { 'x-qp-client-ip': `192.0.2.${Date.now() % 250}` } }), now) // same limit as /api/session (#77)",
+      "test": {
+        "file": "tests/integration/rate-limit.test.ts",
+        "title": "both creation endpoints share one counter"
+      }
+    },
+    {
+      "id": "L9",
+      "what": "the start screen calls a refused sandbox an outage again",
+      "file": "apps/web/src/App.tsx",
+      "find": "  if (error.code === 'RATE_LIMITED')\n",
+      "replace": "  if (error.code === 'RATE_LIMITED' && false)\n",
+      "test": {
+        "file": "tests/e2e/app-start.spec.ts",
+        "title": "rate limited: the visitor learns",
+        "project": "mobile-chrome"
+      }
+    }
+  ],
+  "results": {
+    "L1": {
+      "verdict": "KILLED",
+      "commit": "4e146b4",
+      "date": "2026-12-09",
+      "failed": [
+        "sandbox creation limit – Postgres the first N new sandboxes pass, the next gets 429 with Retry-After and creates nothing (API-08)"
+      ]
+    },
+    "L2": {
+      "verdict": "KILLED",
+      "commit": "4e146b4",
+      "date": "2026-12-09",
+      "failed": [
+        "sandbox creation limit – Postgres at the global cap: 503 DEMO_FULL, nothing created, and the client keeps its hour (API-09)"
+      ]
+    },
+    "L3": {
+      "verdict": "KILLED",
+      "commit": "d176b7b",
+      "date": "2026-12-09",
+      "failed": [
+        "sandbox creation limit – Postgres a client-sent x-qp-client-ip is ignored: the address comes from the platform (API-08)"
+      ]
+    },
+    "L4": {
+      "verdict": "KILLED",
+      "commit": "4e146b4",
+      "date": "2026-12-09",
+      "failed": [
+        "sandbox creation limit – Postgres every address of one IPv6 /64 is one client (API-08)"
+      ]
+    },
+    "L5": {
+      "verdict": "KILLED",
+      "commit": "4e146b4",
+      "date": "2026-12-09",
+      "failed": [
+        "sandbox creation limit – Postgres a request without a known address is still limited, never waved through (API-08)"
+      ]
+    },
+    "L6": {
+      "verdict": "KILLED",
+      "commit": "4e146b4",
+      "date": "2026-12-09",
+      "failed": [
+        "sandbox creation limit – Postgres at the global cap: 503 DEMO_FULL, nothing created, and the client keeps its hour (API-09)"
+      ]
+    },
+    "L7": {
+      "verdict": "KILLED",
+      "commit": "4e146b4",
+      "date": "2026-12-09",
+      "failed": [
+        "CI token (API-08) exempts only an exact match with a configured token (API-08)"
+      ]
+    },
+    "L8": {
+      "verdict": "KILLED",
+      "commit": "4e146b4",
+      "date": "2026-12-09",
+      "failed": [
+        "sandbox creation limit – Postgres both creation endpoints share one counter – switching the path is no way around it (API-08)"
+      ]
+    },
+    "L9": {
+      "verdict": "KILLED",
+      "commit": "4e146b4",
+      "date": "2026-12-09",
+      "failed": [
+        "[mobile-chrome] App start · new sandbox refused (mocked API) › rate limited: the visitor learns that a demo was started from their network and when to come back (API-08) @p2"
+      ]
+    }
+  }
+}

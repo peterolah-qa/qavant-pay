@@ -5,6 +5,15 @@ import { defineConfig, devices } from '@playwright/test'
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4173'
 const isLocal = BASE_URL.includes('localhost')
 
+// #77: a deployment allows 1 new sandbox per client per hour. CI creates ~50 per run, so it sends a secret
+// token that exempts it from that limit (never from the global cap). tests/api/rate-limit.spec.ts opens its
+// own contexts without it. Without the token a run against a deployment would fail on 429 everywhere, so it
+// stops here with the reason instead.
+const CI_TOKEN = process.env.QP_CI_TOKEN
+if (process.env.CI && !isLocal && !CI_TOKEN) {
+  throw new Error('QP_CI_TOKEN is not set: add it as a GitHub secret and as a Netlify environment variable (see docs/qa-trace/V1-77-rate-limit.md)')
+}
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -15,6 +24,7 @@ export default defineConfig({
     : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE_URL,
+    extraHTTPHeaders: CI_TOKEN ? { 'x-qp-ci-token': CI_TOKEN } : {},
     trace: 'retain-on-failure',
     video: 'retain-on-failure',
   },

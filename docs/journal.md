@@ -421,6 +421,16 @@ Mutation tests today: 9 deliberate bugs, 8 caught at once; 1 survived (the recon
 - **Also in this PR:** Qavant Pay opts into the v1.7.0 burn-in (`--report reports/playwright.json`), as left open in 6.15.
 - **Process lesson:** when layout is the change, green tests are not enough evidence: look at the screens, and turn what you see into an assertion.
 
+
+### 6.18 Security finding: anyone could fill the database with sandboxes (#77, 9 Dec 2026)
+- **The finding:** `POST /api/session` creates a seeded sandbox (13 rows) for every request without a cookie, and `POST /api/demo/session` does it for every request at all. A loop of `curl` fills the free Neon database; the only bound was the 24 h cleanup. Severity medium: no data exposure, but the demo can be taken down for everyone by one script.
+- **Plan and decisions** ([qa-trace](qa-trace/V1-77-rate-limit.md)): eleven risks, among them the second door (`/api/demo/session`), one IPv6 subscriber owning a whole /64, the IP becoming stored personal data, a client choosing its own address through a header, and CI locking itself out (one run creates about 50 sandboxes from one runner). Peter decided: count in our database, a CI token in a header, a global cap of 5 000 live sandboxes, and **1** new sandbox per client per hour (I suggested 30; the consequence, a second visitor behind the same NAT waiting up to an hour, is written in the trace and shown to that visitor in words).
+- **Design:** the limit lives inside the one SQL statement that creates the sandbox: still **1** round trip, and atomic, so ten parallel requests at a limit of 3 create exactly 3. The client is an HMAC of its IPv4 address or IPv6 /64, keyed from `DATABASE_URL` (no new secret), kept one hour. The address comes from Netlify's `context.ip`; any header the client sends is dropped. A full demo refuses with 503 and does not cost the visitor their hour. The CI token (compared in constant time, at least 32 characters) skips only the per-client limit, never the cap.
+- **Tests first, seen red, then 9 faults:** the first fault run had **one survivor**: deleting the client's `x-qp-client-ip` did not matter as long as the platform gave an address, and no test covered a request without one. The test was extended; 9 of 9 killed. The rest of the evidence is in the trace: 308 unit and integration tests on real Postgres, 86 mocked E2E.
+- **The API tests ran before the PR, against a local HTTPS stand-in for Netlify** (the bundled function, the client address from the socket, real Postgres). It found the second surprise: a request context made inside the Playwright test runner inherits the config's headers, so the "anonymous" requests carried the CI token and the limit test saw 201, 201. And without the token, 34 of 49 API tests fail on 429, so the config now stops a CI run that has no token, with the reason, instead of 34 confusing failures. The inherited header became lesson **L-009** (in `AGENTS.md` now).
+- **The app tells the visitor why:** a refused start used to show "Qavant Pay is not reachable right now". Now: "A new demo was started from your network recently. Please try again in 18 minutes", or "The demo is full right now".
+- **Before the merge:** Peter creates the token and sets it as a GitHub secret and a Netlify variable; it never goes through the chat.
+
 ---
 
 ## Numbers (after R0, 29 Oct 2026)

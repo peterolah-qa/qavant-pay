@@ -51,6 +51,9 @@ jobs:
       # PR → its deploy preview, push to main → production
       BASE_URL: ${{ github.event_name == 'pull_request' && format('https://deploy-preview-{0}--qavant-pay.netlify.app', github.event.number) || 'https://qavant-pay.netlify.app' }}
       EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      # #77: exempts the suite from the 1-sandbox-per-hour limit (not from the global cap); the same value is a
+      # Netlify environment variable. Set by Peter, never printed (GitHub masks it, the triage masks secret env).
+      QP_CI_TOKEN: ${{ secrets.QP_CI_TOKEN }}
     steps:
       - name: git in the container (burn-in compares with the PR base)
         run: command -v git || (apt-get update -qq && apt-get install -y -qq git)

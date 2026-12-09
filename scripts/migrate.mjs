@@ -14,9 +14,9 @@ await client.connect()
 try {
   await client.query(readFileSync(new URL('../db/schema.sql', import.meta.url), 'utf8'))
   const { rows } = await client.query(
-    "SELECT count(*)::int AS tables FROM information_schema.tables WHERE table_name IN ('sandboxes','transactions','idempotency_keys')",
+    "SELECT count(*)::int AS tables FROM information_schema.tables WHERE table_name IN ('sandboxes','transactions','idempotency_keys','sandbox_creations')",
   )
-  console.log(`migrate: schema applied (${rows[0].tables}/3 tables present on ${new URL(url).hostname})`)
+  console.log(`migrate: schema applied (${rows[0].tables}/4 tables present on ${new URL(url).hostname})`)
 } finally {
   await client.end()
 }

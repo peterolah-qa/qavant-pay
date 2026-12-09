@@ -53,6 +53,8 @@ type Options = {
   onHistory?: (params: URLSearchParams, attempt: number) => Reply | { delayMs: number } | undefined
   /** replace the computed 30-day trend, to show the states the seed cannot produce (negative, no base) */
   trend?: Trend
+  /** #77: the server refuses a NEW sandbox – like api/lib/create-sandbox.ts (429 + Retry-After, or 503) */
+  start?: 'rate-limited' | 'full'
 }
 
 
@@ -83,6 +85,10 @@ export async function mockBank(page: Page, options: Options = {}) {
 
   // app start – like the server: PIN already entered → 'app' + dashboard data, otherwise 'pin'
   await page.route('**/api/session', (route) => {
+    if (options.start === 'rate-limited')
+      return json(route, 429, { code: 'RATE_LIMITED', message: 'A new demo was started from your network recently. Please try again later.' }, { 'Retry-After': '1070' })
+    if (options.start === 'full')
+      return json(route, 503, { code: 'DEMO_FULL', message: 'The demo is full right now. Please try again later.' }, { 'Retry-After': '600' })
     if (expired) {
       expired = false
       authenticated = false
