@@ -404,6 +404,14 @@ Mutation tests today: 9 deliberate bugs, 8 caught at once; 1 survived (the recon
 - **Next:** merge #4, then the ruleset on `main` with no bypass, a dispatched run to prove the bot still publishes with it, and the first PR under the ruleset removes the frozen `status.json` from `main`.
 - **Open:** a hypothesis, not a finding: the burn-in hits the site right after the full suite (~380 loads, then ~185 more in three minutes from one runner); a host that throttles new connections per IP would look exactly like this. Worth testing once, against the Netlify logs, before blaming the runners.
 
+### 6.16 W7 closed: `main` in qavant-tests takes only PRs (9 Dec 2026)
+- **Ruleset 29096846 on `main`, no bypass:** no deletion, no force push, only PRs, and five required checks (`test`, AI rules, Test lint, Secret scan, Traceability). Peter is the owner and gets no exception either.
+- **A control for the control:** an empty commit pushed straight to `main` was refused (`GH013: Repository rule violations`). Without it, "ruleset active" would be only what the API answered.
+- **The bot under the ruleset:** a dispatched run published to `status` (age 0.0 h). The counter moved through three different runs without a gap: 127 (push after #4), 128 (dispatch), 129 (push after #5).
+- **The first PR under the ruleset (#5)** removed the frozen `status.json` and the `paths-ignore` that existed only for the bot's commits, and ignores the file so a local run cannot commit it back. Five green checks, merged, no exception. The README sentence "a red run is a blocked merge", written long before it was true, is now true.
+- **What W7 proved:** the workflow went into a second repository through `init` and then found what a hand-made setup had hidden: 7 lint findings, a gate that could not fail (`continue-on-error`), two load timeouts in the form tests, the `HOME`/`safe.directory` trap, the 422 limit of personal accounts, a burn-in that blamed tests for the network (v1.7.0) and a race in my own publish step. **What went badly:** two of my commands. The zsh `:r` with `;` put the site on its fallback numbers for a while, and a rebase behind `|| true` would have reported a publish that did not happen. Both are fixed, and both are rules now: braces and `&&` in every command, and no `|| true` behind a step whose result matters.
+- **Open:** the v1.7.0 budget has not yet met a real lost page in CI; Qavant Pay opts into it with `--report reports/playwright.json` in `pr.yml`; the Netlify throttling hypothesis.
+
 ---
 
 ## Numbers (after R0, 29 Oct 2026)
