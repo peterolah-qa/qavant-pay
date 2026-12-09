@@ -1,8 +1,5 @@
+/* inside the app shell (VIS-02): the shell gives the width, the side margins and the room for the navigation */
 .screen {
-  min-height: calc(100dvh - 28px);
-  max-width: 430px;
-  margin: 0 auto;
-  padding: 32px 20px 36px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -97,8 +94,8 @@
 .status {
   padding: 5px 12px;
   border-radius: var(--radius-pill);
-  background: #1e2a12;
-  color: var(--accent);
+  background: var(--mint-bg); /* was a green from the old lime palette under violet text */
+  color: var(--mint);
   font-size: 12px;
   font-weight: 700;
 }

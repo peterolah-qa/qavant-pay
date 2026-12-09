@@ -1,0 +1,127 @@
+{
+  "feature": "v1.0 · Transfer, History, Detail in the app shell; colours into tokens (#76)",
+  "trace": "docs/qa-trace/V1-76-shell-and-tokens.md",
+  "note": "Each fault puts back one thing #76 removed. Run: node ../qavant-qa-workflow/scripts/faults.mjs qa-workflow.config.json docs/qa-trace/V1-76-shell-and-tokens.faults.json --write",
+  "faults": [
+    {
+      "id": "G1",
+      "what": "History rendered without the shell again (the old full-screen layout)",
+      "file": "apps/web/src/App.tsx",
+      "find": "      <AppShell label=\"History\">\n        <HistoryScreen onSessionLost={onSessionLost} />\n      </AppShell>",
+      "replace": "      <HistoryScreen onSessionLost={onSessionLost} />",
+      "test": {
+        "file": "tests/e2e/shell.spec.ts",
+        "title": "History and a transaction sit inside the shell",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "G2",
+      "what": "History and a transaction no longer count as Home: no tab is current",
+      "file": "apps/web/src/shell/AppShell.tsx",
+      "find": "const HOME_PAGES = ['/history', '/transactions/']",
+      "replace": "const HOME_PAGES: string[] = []",
+      "test": {
+        "file": "tests/e2e/shell.spec.ts",
+        "title": "History and a transaction sit inside the shell",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "G3",
+      "what": "the navigation stays while a transfer is reviewed and confirmed",
+      "file": "apps/web/src/screens/transfer/TransferScreen.tsx",
+      "find": "nav={step.kind === 'form'}",
+      "replace": "nav={true}",
+      "test": {
+        "file": "tests/e2e/shell.spec.ts",
+        "title": "the navigation leaves while a transfer is reviewed and confirmed",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "G4",
+      "what": "the form's main button is no longer kept above the floating navigation",
+      "file": "apps/web/src/screens/transfer/TransferForm.tsx",
+      "find": "className={`${styles.primary} ${styles.stickyAction}`}",
+      "replace": "className={styles.primary}",
+      "test": {
+        "file": "tests/e2e/shell.spec.ts",
+        "title": "the navigation leaves while a transfer is reviewed and confirmed",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "G5",
+      "what": "the PIN screen's error pill back in the red of the old palette",
+      "file": "apps/web/src/screens/PinScreen.module.css",
+      "find": "  background: var(--negative-bg);\n  color: var(--negative);",
+      "replace": "  background: #2a1717;\n  color: #f2766b;",
+      "test": {
+        "file": "tests/unit/design-tokens.test.ts",
+        "title": "no palette colour is written outside tokens.css"
+      }
+    },
+    {
+      "id": "G6",
+      "what": "the PIN dot outline darkened below 3:1 (an empty dot the eye can no longer find)",
+      "file": "apps/web/src/styles/tokens.css",
+      "find": "--outline: #6b6485;",
+      "replace": "--outline: #4f4a63;",
+      "test": {
+        "file": "tests/unit/design-tokens.test.ts",
+        "title": "UI-state outlines reach 3:1"
+      }
+    }
+  ],
+  "results": {
+    "G1": {
+      "verdict": "KILLED",
+      "commit": "d062a13",
+      "date": "2026-12-09",
+      "failed": [
+        "[mobile-chrome] App shell · redesign foundation (mocked API) › History and a transaction sit inside the shell, with Home as the current tab (VIS-02) @p2"
+      ]
+    },
+    "G2": {
+      "verdict": "KILLED",
+      "commit": "d062a13",
+      "date": "2026-12-09",
+      "failed": [
+        "[mobile-chrome] App shell · redesign foundation (mocked API) › History and a transaction sit inside the shell, with Home as the current tab (VIS-02) @p2"
+      ]
+    },
+    "G3": {
+      "verdict": "KILLED",
+      "commit": "d062a13",
+      "date": "2026-12-09",
+      "failed": [
+        "[mobile-chrome] App shell · redesign foundation (mocked API) › the navigation leaves while a transfer is reviewed and confirmed, and is back after Done (VIS-02) @p1"
+      ]
+    },
+    "G4": {
+      "verdict": "KILLED",
+      "commit": "d062a13",
+      "date": "2026-12-09",
+      "failed": [
+        "[mobile-chrome] App shell · redesign foundation (mocked API) › the navigation leaves while a transfer is reviewed and confirmed, and is back after Done (VIS-02) @p1"
+      ]
+    },
+    "G5": {
+      "verdict": "KILLED",
+      "commit": "d062a13",
+      "date": "2026-12-09",
+      "failed": [
+        "design tokens (VIS-03) no palette colour is written outside tokens.css (VIS-03)"
+      ]
+    },
+    "G6": {
+      "verdict": "KILLED",
+      "commit": "d062a13",
+      "date": "2026-12-09",
+      "failed": [
+        "design tokens (VIS-03) every text token is readable on every surface it can sit on, and UI-state outlines reach 3:1 (VIS-03)"
+      ]
+    }
+  }
+}

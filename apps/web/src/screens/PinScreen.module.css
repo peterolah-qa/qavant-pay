@@ -47,7 +47,7 @@
 .demoPin {
   margin: 0;
   padding: 6px 12px;
-  border: 1px dashed #3a414d;
+  border: 1px dashed var(--outline-variant);
   border-radius: var(--radius-pill);
   font-size: 13px;
   font-weight: 600;
@@ -72,7 +72,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 2px solid #5f6777; /* empty dot = UI state, needs ≥ 3:1 (WCAG 1.4.11) */
+  border: 2px solid var(--outline); /* empty dot = UI state, needs ≥ 3:1 (WCAG 1.4.11) */
   transition: background 120ms ease, border-color 120ms ease;
 }
 
@@ -105,13 +105,14 @@
 }
 
 .warning {
-  background: #2a2215;
-  color: #f5b94a;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 
+/* was the red of the pre-redesign palette: the PIN screen now says "wrong" in the app's own red */
 .danger {
-  background: #2a1717;
-  color: #f2766b;
+  background: var(--negative-bg);
+  color: var(--negative);
 }
 
 .keypad {

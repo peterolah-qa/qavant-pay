@@ -79,5 +79,7 @@ Status: **covered** = at least one automated test carries the ID · **planned** 
 | ID | Requirement | Status |
 | --- | --- | --- |
 | VIS-01 | Every screen and key state matches its visual baseline | planned (#35) |
+| VIS-02 | Every screen behind the PIN sits in the app shell (header with the screen's label, bottom navigation with exactly one current tab: Home for History and a transaction); the navigation is hidden while a transfer is reviewed and confirmed | covered |
+| VIS-03 | Every colour comes from the design tokens (neutral black/white shadows excepted); every text token reaches 4.5:1 on every surface it can sit on, and UI-state outlines 3:1 | covered |
 | MOB-01 | Login and a transfer work in mobile Chrome on an Android emulator | planned (#41, v2) |
 | MOB-02 | Rotating the screen during a transfer keeps the entered data | planned (#42, v2) |

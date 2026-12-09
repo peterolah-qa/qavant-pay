@@ -1,6 +1,8 @@
 /* Qavant Pay design tokens – "Ion Violet" (chosen 29 Oct 2026 from 4 palette options; layout and type from
    the Stitch design, DESIGN.md). Old names (--bg, --surface-1, --accent …) stay as aliases, so every screen
-   picks up the palette at once. Every text/background pair is ≥ 4.5:1 (checked by script and by axe in CI). */
+   picks up the palette at once. Colours live only here: tests/unit/design-tokens.test.ts fails on a palette colour
+   written anywhere else, and computes every text/surface pair (≥ 4.5:1) and UI outline (≥ 3:1) from this file;
+   axe checks the rendered screens in CI (VIS-03). */
 :root {
   /* surfaces, darkest → lightest */
   --surface-lowest: #0b0a12; /* page */
@@ -21,10 +23,18 @@
   --mint: #3fe0c5; /* secondary: security, positive amounts, status */
   --on-violet: #170d33; /* text on violet buttons – 6.8:1 */
   --negative: #ff7aa2;
+  --negative-bg: #2a1720; /* banners and pills with --negative text – 6.9:1 */
+  --mint-bg: #112427; /* status pill with --mint text – 9.7:1 */
+  --outline: #6b6485; /* UI-state borders (empty PIN dot) – ≥ 3:1 on page, surface and cards (WCAG 1.4.11) */
+  --outline-variant: var(--surface-highest); /* decorative borders */
   --glow-violet: rgb(168 139 255 / 0.35);
   --glow-mint: rgb(63 224 197 / 0.35);
   --edge-violet: rgb(168 139 255 / 0.55);
   --edge-mint: rgb(63 224 197 / 0.45);
+  /* translucent surfaces of the shell (glass under backdrop-filter) */
+  --glass-header: color-mix(in srgb, var(--surface-lowest) 78%, transparent);
+  --glass-nav: color-mix(in srgb, var(--surface-mid) 88%, transparent);
+  --hairline-violet: color-mix(in srgb, var(--violet) 12%, transparent);
 
   /* fonts */
   --font-display: 'Space Grotesk', system-ui, sans-serif;

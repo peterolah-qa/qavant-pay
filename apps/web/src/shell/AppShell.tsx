@@ -1,5 +1,6 @@
 // App shell of the redesign: header (brand, screen label, avatar) + floating bottom navigation.
-// Used by the tab screens (Home, Cards, Stats, Vaults). Full-screen flows (Send, detail) have their own header.
+// Every screen behind the PIN sits in it (VIS-02, #76). History and a transaction belong to Home; while a
+// transfer is reviewed and confirmed the navigation leaves (nav={false}), so money is never left by a stray tap.
 import type { MouseEvent, ReactNode } from 'react'
 import { CardIcon, LockIcon, PaperPlaneIcon, QavantMark, StatsIcon, WalletIcon } from '../icons.tsx'
 import { navigate, usePath } from '../router.ts'
@@ -45,13 +46,21 @@ export function AppHeader({ label, holder = 'Peter' }: { label: string; holder?:
   )
 }
 
+/** Sub-pages of Home: reached from it ("See all", a recent row), so Home stays the current tab. */
+const HOME_PAGES = ['/history', '/transactions/']
+
+function isCurrent(tabPath: string, path: string): boolean {
+  if (tabPath === '/') return path === '/' || HOME_PAGES.some((p) => path === p || path.startsWith(p))
+  return path.startsWith(tabPath)
+}
+
 export function BottomNav() {
   const path = usePath()
   return (
     <nav className={styles.nav} aria-label="Main" data-testid="bottom-nav">
       <div className={styles.navBar}>
         {TABS.map((tab) => {
-          const active = tab.path === '/' ? path === '/' : path.startsWith(tab.path)
+          const active = isCurrent(tab.path, path)
           return (
             <a
               key={tab.id}
@@ -71,12 +80,14 @@ export function BottomNav() {
   )
 }
 
-export function AppShell({ label, holder, children }: { label: string; holder?: string; children: ReactNode }) {
+type ShellProps = { label: string; holder?: string; nav?: boolean; children: ReactNode }
+
+export function AppShell({ label, holder, nav = true, children }: ShellProps) {
   return (
     <div className={styles.shell}>
       <AppHeader label={label} holder={holder} />
-      <div className={styles.content}>{children}</div>
-      <BottomNav />
+      <div className={`${styles.content} ${nav ? '' : styles.noNav}`}>{children}</div>
+      {nav && <BottomNav />}
     </div>
   )
 }

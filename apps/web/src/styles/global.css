@@ -24,8 +24,8 @@ body {
 /* subtle cyber backdrop: a fine dot grid and two soft colour glows behind everything */
 body {
   background-image:
-    radial-gradient(600px 400px at 110% -10%, rgb(168 139 255 / 0.1), transparent 70%),
-    radial-gradient(500px 400px at -20% 60%, rgb(63 224 197 / 0.06), transparent 70%),
+    radial-gradient(600px 400px at 110% -10%, color-mix(in srgb, var(--violet) 10%, transparent), transparent 70%),
+    radial-gradient(500px 400px at -20% 60%, color-mix(in srgb, var(--mint) 6%, transparent), transparent 70%),
     radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.045) 1px, transparent 0);
   background-size: auto, auto, 22px 22px;
   background-attachment: fixed;

@@ -80,18 +80,20 @@ export const LockIcon = ({ size = 22 }: IconProps) => (
   </svg>
 )
 
-/** Brand mark: a "Q" with a mint tail on an obsidian tile (replaces the raster logo of the Stitch export). */
+/** Brand mark: a "Q" with a mint tail on an obsidian tile (replaces the raster logo of the Stitch export).
+ *  Colours through CSS (style), from the tokens: a presentation attribute cannot read a custom property.
+ *  The favicon (public/favicon.svg) is a separate file and keeps its literals: it is served outside the app. */
 export const QavantMark = ({ size = 32 }: IconProps) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
     <defs>
       <linearGradient id="qv-edge" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#a88bff" />
-        <stop offset="1" stopColor="#3fe0c5" />
+        <stop offset="0" style={{ stopColor: 'var(--violet)' }} />
+        <stop offset="1" style={{ stopColor: 'var(--mint)' }} />
       </linearGradient>
     </defs>
-    <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.5" fill="#100e19" stroke="url(#qv-edge)" strokeOpacity="0.8" strokeWidth="1.5" />
-    <circle cx="15.5" cy="15" r="7" fill="none" stroke="#a88bff" strokeWidth="3" />
-    <path d="M18.6 18.1l4.9 4.9" stroke="#3fe0c5" strokeWidth="3" strokeLinecap="round" />
+    <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.5" style={{ fill: 'var(--surface)' }} stroke="url(#qv-edge)" strokeOpacity="0.8" strokeWidth="1.5" />
+    <circle cx="15.5" cy="15" r="7" fill="none" style={{ stroke: 'var(--violet)' }} strokeWidth="3" />
+    <path d="M18.6 18.1l4.9 4.9" style={{ stroke: 'var(--mint)' }} strokeWidth="3" strokeLinecap="round" />
   </svg>
 )
 

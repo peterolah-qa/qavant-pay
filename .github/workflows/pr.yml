@@ -76,7 +76,7 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node .qa-workflow/scripts/burn-in.mjs qa-workflow.config.json --base "$BASE_SHA"
+        run: node .qa-workflow/scripts/burn-in.mjs qa-workflow.config.json --base "$BASE_SHA" --report reports/playwright.json
       - name: Triage of the failures (masked; W6)
         if: failure()
         env:
