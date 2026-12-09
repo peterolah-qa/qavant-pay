@@ -82,10 +82,16 @@ export function bucketOf(ip: string | null | undefined): string {
   return hashClient(clientKey(ip) ?? 'unknown', clientHashSecret())
 }
 
-/** True only for a configured token of at least 32 characters, compared in constant time. */
+/**
+ * True only for a configured token of at least 32 characters, compared in constant time. Surrounding
+ * whitespace is ignored on both sides: a token pasted into a settings page or piped into `gh secret set`
+ * easily gains a newline, and a hex token never contains one.
+ */
 export function isCiToken(sent: string | null | undefined, configured: string | undefined): boolean {
-  if (!configured || configured.length < 32 || !sent) return false
-  const a = Buffer.from(sent)
-  const b = Buffer.from(configured)
+  const want = configured?.trim()
+  const got = sent?.trim()
+  if (!want || want.length < 32 || !got) return false
+  const a = Buffer.from(got)
+  const b = Buffer.from(want)
   return a.length === b.length && timingSafeEqual(a, b)
 }

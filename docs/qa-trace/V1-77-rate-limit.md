@@ -109,6 +109,8 @@ Locally: unit 302, unit + integration on real Postgres 308, mocked E2E 86, all g
 
 **Found while testing (recorded, not silent):** a request context created inside the Playwright test runner inherits `use` from the config, the CI token included. The first version of S11 therefore ran *with* the token and got 201, 201. It now opens its contexts with `extraHTTPHeaders: {}`.
 
+**Found on the first PR run:** ten API tests failed with 401, not 429, because their setup does not check that the sandbox was created; the deploy preview did not accept the token yet. Added a preflight (`tests/playwright-setup.ts`, Playwright `globalSetup` against deployments) that stops the run with the cause, and whitespace-tolerant token comparison (unit test extended: a trailing newline on either side is the same token, whitespace alone is none).
+
 ## 9 · Lessons
 
 **L-009** added to `.ai/lessons.md` (and so to `AGENTS.md`): a request context made inside the Playwright test runner inherits the config's headers; a test that must send a request *without* them says so with `extraHTTPHeaders: {}`.

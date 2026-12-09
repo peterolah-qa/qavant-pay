@@ -43,6 +43,10 @@ describe('CI token (API-08)', () => {
     expect(isCiToken(null, undefined)).toBe(false)
     expect(isCiToken('', '')).toBe(false)
     expect(isCiToken('short', 'short')).toBe(false) // a token shorter than 32 characters is not a secret
+    // a newline from a paste or a pipe on either side is not a different token
+    expect(isCiToken(`${token}\n`, token)).toBe(true)
+    expect(isCiToken(token, `${token}\n`)).toBe(true)
+    expect(isCiToken(' \n', ' \n')).toBe(false)
   })
 })
 

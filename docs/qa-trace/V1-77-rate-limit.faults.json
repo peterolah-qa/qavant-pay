@@ -73,8 +73,8 @@
       "id": "L7",
       "what": "a short token counts as a secret",
       "file": "api/lib/rate-limit.ts",
-      "find": "if (!configured || configured.length < 32 || !sent) return false",
-      "replace": "if (!configured || !sent) return false",
+      "find": "if (!want || want.length < 32 || !got) return false",
+      "replace": "if (!want || !got) return false",
       "test": {
         "file": "tests/unit/rate-limit.test.ts",
         "title": "exempts only an exact match with a configured token"
@@ -155,7 +155,7 @@
     },
     "L7": {
       "verdict": "KILLED",
-      "commit": "4e146b4",
+      "commit": "672e638",
       "date": "2026-12-09",
       "failed": [
         "CI token (API-08) exempts only an exact match with a configured token (API-08)"

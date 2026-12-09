@@ -9,13 +9,15 @@ const isLocal = BASE_URL.includes('localhost')
 // token that exempts it from that limit (never from the global cap). tests/api/rate-limit.spec.ts opens its
 // own contexts without it. Without the token a run against a deployment would fail on 429 everywhere, so it
 // stops here with the reason instead.
-const CI_TOKEN = process.env.QP_CI_TOKEN
+const CI_TOKEN = process.env.QP_CI_TOKEN?.trim()
 if (process.env.CI && !isLocal && !CI_TOKEN) {
   throw new Error('QP_CI_TOKEN is not set: add it as a GitHub secret and as a Netlify environment variable (see docs/qa-trace/V1-77-rate-limit.md)')
 }
 
 export default defineConfig({
   testDir: './tests',
+  // against a deployment: one request first proves the CI token is accepted, or stops with the reason (#77)
+  globalSetup: isLocal ? undefined : './tests/playwright-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
