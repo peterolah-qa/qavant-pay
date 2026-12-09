@@ -18,7 +18,7 @@ test.describe('App shell · redesign foundation (mocked API)', () => {
     await page.goto('/')
     await expect(dashboard.balance).toBeVisible()
 
-    for (const tab of TABS.filter((t) => t.id !== 'send')) { // send is a full-screen flow without the nav, checked below
+    for (const tab of TABS) {
       await page.getByTestId(`nav-${tab.id}`).click()
       await expect(page).toHaveURL(tab.path)
       await expect(page.getByTestId(tab.screen)).toBeVisible()
@@ -27,6 +27,49 @@ test.describe('App shell · redesign foundation (mocked API)', () => {
       // exactly one tab is current
       await expect(page.locator('[data-testid^="nav-"][aria-current="page"]')).toHaveCount(1)
     }
+  })
+
+  test('History and a transaction sit inside the shell, with Home as the current tab (VIS-02) @p2', async ({ page, history, detail }) => {
+    await mockBank(page, { loggedIn: true })
+    await history.open()
+    await expect(page.getByTestId('app-header-label')).toHaveText('History')
+    await expect(page.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('[data-testid^="nav-"][aria-current="page"]')).toHaveCount(1)
+
+    await history.row('tx_aaaaaaaa_01').click()
+    await expect(detail.name).toHaveText('Lidl')
+    await expect(page.getByTestId('app-header-label')).toHaveText('Transaction')
+    await expect(page.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('[data-testid^="nav-"][aria-current="page"]')).toHaveCount(1)
+
+    // the screen's own Back still works inside the shell
+    await detail.backButton.click()
+    await expect(history.screen).toBeVisible()
+  })
+
+  test('the navigation leaves while a transfer is reviewed and confirmed, and is back after Done (VIS-02) @p1', async ({ page, transfer }) => {
+    await mockBank(page, { loggedIn: true })
+    await page.goto('/transfer')
+    await expect(transfer.form).toBeVisible()
+    await expect(page.getByTestId('bottom-nav')).toBeVisible()
+    await expect(page.getByTestId('nav-send')).toHaveAttribute('aria-current', 'page')
+    // the floating navigation must not cover the form's main button on a phone (found by screenshot: it did)
+    const button = (await transfer.reviewButton.boundingBox())!
+    const bar = (await page.getByTestId('bottom-nav').locator('div').first().boundingBox())!
+    expect(button.y + button.height, 'Review transfer ends above the navigation').toBeLessThanOrEqual(bar.y)
+
+    // money is being confirmed: no tab to leave through by accident, the header stays
+    await transfer.fillAndReview({ recipient: 'Jana Nováková', iban: 'SK6409000000005123456789', amount: '25.00' })
+    await expect(page.getByTestId('bottom-nav')).toHaveCount(0)
+    await expect(page.getByTestId('app-header-label')).toHaveText('Send')
+
+    await transfer.sendButton.click()
+    await expect(transfer.success).toBeVisible()
+    await expect(page.getByTestId('bottom-nav')).toHaveCount(0)
+
+    await transfer.doneButton.click()
+    await expect(page.getByTestId('dashboard-screen')).toBeVisible()
+    await expect(page.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page')
   })
 
   test('Send tab opens the transfer flow; browser Back returns to the tab @p2', async ({ page, transfer }) => {

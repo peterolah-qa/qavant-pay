@@ -72,11 +72,22 @@ function Routes({ onSessionLost }: { onSessionLost: () => void }) {
         />
       </AppShell>
     )
+  // the transfer flow wraps itself: it hides the navigation while a transfer is reviewed and confirmed
   if (path === '/transfer') return <TransferScreen onSessionLost={onSessionLost} />
-  if (path === '/history') return <HistoryScreen onSessionLost={onSessionLost} />
+  if (path === '/history')
+    return (
+      <AppShell label="History">
+        <HistoryScreen onSessionLost={onSessionLost} />
+      </AppShell>
+    )
   const txId = matchTransactionPath(path)
   // key: a different id is a different screen (fresh loading state, no stale data)
-  if (txId) return <TransactionDetailScreen key={txId} id={txId} onSessionLost={onSessionLost} />
+  if (txId)
+    return (
+      <AppShell label="Transaction">
+        <TransactionDetailScreen key={txId} id={txId} onSessionLost={onSessionLost} />
+      </AppShell>
+    )
   return <NotFoundScreen />
 }
 

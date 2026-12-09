@@ -1,8 +1,5 @@
+/* inside the app shell (VIS-02): the shell gives the width, the side margins and the room for the navigation */
 .screen {
-  min-height: calc(100dvh - 28px);
-  max-width: 430px;
-  margin: 0 auto;
-  padding: 32px 20px 36px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -192,6 +189,14 @@
   color: var(--accent-ink);
 }
 
+/* the form's main button stays above the floating navigation of the shell (VIS-02): sticky, so on a short
+   phone it rides above the bar instead of hiding under it */
+.stickyAction {
+  position: sticky;
+  bottom: calc(var(--nav-h) + var(--space-md) + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+}
+
 .primary:disabled {
   background: var(--surface-2);
   color: var(--text-faint);
@@ -288,7 +293,7 @@
 }
 
 .bannerDanger {
-  background: #2a1717;
+  background: var(--negative-bg);
   color: var(--danger);
 }
 
@@ -299,6 +304,7 @@
 
 /* success */
 .success {
+  min-height: 60dvh;
   align-items: center;
   justify-content: center;
   text-align: center;

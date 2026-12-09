@@ -3,6 +3,7 @@ import { EMPTY_DRAFT, type TransferDraft, type TransferInput } from '@qavant-pay
 import { useEffect, useState } from 'react'
 import { api, type Account, type TransferReceipt } from '../../api/client.ts'
 import { navigate } from '../../router.ts'
+import { AppShell } from '../../shell/AppShell.tsx'
 import styles from './Transfer.module.css'
 import { TransferForm } from './TransferForm.tsx'
 import { TransferReview } from './TransferReview.tsx'
@@ -17,9 +18,20 @@ type Step =
 type AccountState = { kind: 'loading' } | { kind: 'ready'; account: Account } | { kind: 'error' }
 
 export function TransferScreen({ onSessionLost }: { onSessionLost: () => void }) {
+  const [step, setStep] = useState<Step>({ kind: 'form' })
+  // VIS-02: the navigation only on the form; reviewing and confirming money has no tab to leave through
+  return (
+    <AppShell label="Send" nav={step.kind === 'form'}>
+      <TransferFlow step={step} setStep={setStep} onSessionLost={onSessionLost} />
+    </AppShell>
+  )
+}
+
+type FlowProps = { step: Step; setStep: (step: Step) => void; onSessionLost: () => void }
+
+function TransferFlow({ step, setStep, onSessionLost }: FlowProps) {
   const [account, setAccount] = useState<AccountState>({ kind: 'loading' })
   const [draft, setDraft] = useState<TransferDraft>(EMPTY_DRAFT)
-  const [step, setStep] = useState<Step>({ kind: 'form' })
 
   useEffect(() => {
     let cancelled = false

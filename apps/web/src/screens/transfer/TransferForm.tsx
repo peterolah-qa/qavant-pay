@@ -228,7 +228,7 @@ export function TransferForm({ balanceCents, draft, onChange, onBack, onReview }
           </p>
         </div>
 
-        <button type="submit" className={styles.primary} data-testid="transfer-review" disabled={!result.ok}>
+        <button type="submit" className={`${styles.primary} ${styles.stickyAction}`} data-testid="transfer-review" disabled={!result.ok}>
           Review transfer
         </button>
       </form>

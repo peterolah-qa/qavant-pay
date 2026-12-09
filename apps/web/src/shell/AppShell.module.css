@@ -14,10 +14,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgb(11 10 18 / 0.78);
+  background: var(--glass-header);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  box-shadow: 0 1px 0 rgb(168 139 255 / 0.12), 0 1px 12px rgb(0 0 0 / 0.3);
+  box-shadow: 0 1px 0 var(--hairline-violet), 0 1px 12px rgb(0 0 0 / 0.3);
 }
 
 .brand {
@@ -81,6 +81,11 @@
   padding: var(--space-md) var(--margin) calc(var(--nav-h) + 48px);
 }
 
+/* no floating navigation below (transfer review and confirmation): no room to keep free for it */
+.noNav {
+  padding-bottom: var(--space-xl);
+}
+
 /* floating pill at the bottom */
 .nav {
   position: fixed;
@@ -102,7 +107,7 @@
   align-items: center;
   justify-content: space-around;
   border-radius: var(--radius-pill);
-  background: rgb(31 27 44 / 0.88);
+  background: var(--glass-nav);
   border: 1px solid var(--surface-high);
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);
