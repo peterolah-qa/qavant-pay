@@ -42,15 +42,15 @@ export function serverTimingHeader(t: Timing, totalMs: number, cold: boolean): s
 }
 
 /** Wraps a Netlify function: measures it and adds the Server-Timing header to its response. */
-export function withTiming(
-  handler: (req: Request) => Response | Promise<Response>,
-): (req: Request) => Promise<Response> {
-  return async (req) => {
+export function withTiming<C>(
+  handler: (req: Request, context?: C) => Response | Promise<Response>,
+): (req: Request, context?: C) => Promise<Response> {
+  return async (req, context) => {
     const cold = coldStart
     coldStart = false
     const timing: Timing = { queries: 0, dbMs: 0, connectMs: 0 }
     const start = performance.now()
-    const res = await current.run(timing, () => handler(req))
+    const res = await current.run(timing, () => handler(req, context))
 
     const headers = new Headers(res.headers) // response headers can be immutable → copy
     headers.set('Server-Timing', serverTimingHeader(timing, performance.now() - start, cold))

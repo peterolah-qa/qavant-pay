@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from './api/client.ts'
+import { api, type ApiError } from './api/client.ts'
 import { matchTransactionPath, usePath } from './router.ts'
 import { DashboardScreen } from './screens/DashboardScreen.tsx'
 import { HistoryScreen } from './screens/history/HistoryScreen.tsx'
@@ -12,16 +12,30 @@ import { PinScreen } from './screens/PinScreen.tsx'
 import { TransferScreen } from './screens/transfer/TransferScreen.tsx'
 
 type Stage = 'loading' | 'pin' | 'app' | 'error'
+type Start = { stage: Stage; reason?: string }
+
+const minutes = (ms: number | undefined) => {
+  const n = Math.max(1, Math.ceil((ms ?? 600_000) / 60_000))
+  return `${n} minute${n === 1 ? '' : 's'}`
+}
+
+/** #77: why the start failed, in words: a refused new sandbox is not an outage. */
+function startProblem(error: ApiError): string {
+  if (error.code === 'RATE_LIMITED')
+    return `A new demo was started from your network recently. Please try again in ${minutes(error.retryInMs)}.`
+  if (error.code === 'DEMO_FULL') return `The demo is full right now. Please try again in ${minutes(error.retryInMs)}.`
+  return 'Qavant Pay is not reachable right now.'
+}
 
 /**
  * Where does the visitor start? ONE request (it used to be two in a row: GET /api/account → 401 →
  * POST /api/demo/session). The server answers 'app' (PIN already entered – with the dashboard data)
- * or 'pin' (and creates a fresh sandbox if there was none).
+ * or 'pin' (and creates a fresh sandbox if there was none), or refuses a new one (#77).
  */
-async function resolveStage(): Promise<Stage> {
+async function resolveStage(): Promise<Start> {
   const start = await api.session()
-  if (!start.ok) return 'error'
-  return start.data.stage === 'app' ? 'app' : 'pin'
+  if (!start.ok) return { stage: 'error', reason: startProblem(start.error) }
+  return { stage: start.data.stage === 'app' ? 'app' : 'pin' }
 }
 
 /** Screens behind the PIN. The URL survives the login: a deep link to /transfer lands on /transfer. */
@@ -93,9 +107,13 @@ function Routes({ onSessionLost }: { onSessionLost: () => void }) {
 
 export default function App() {
   const [stage, setStage] = useState<Stage>('loading')
+  const [problem, setProblem] = useState<string | undefined>()
 
   const load = useCallback(() => {
-    void resolveStage().then(setStage)
+    void resolveStage().then((start) => {
+      setProblem(start.reason)
+      setStage(start.stage)
+    })
   }, [])
 
   // AUTH-06: why the PIN screen is shown again. Set only when the session ended during use,
@@ -131,7 +149,7 @@ export default function App() {
 
       {stage === 'error' && (
         <main className="center" data-testid="app-error">
-          <p role="alert">Qavant Pay is not reachable right now.</p>
+          <p role="alert">{problem ?? 'Qavant Pay is not reachable right now.'}</p>
           <button type="button" className="text-button" onClick={restart}>
             Try again
           </button>

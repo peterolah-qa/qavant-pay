@@ -2,9 +2,10 @@
 //   valid session, PIN entered → 200 { stage: 'app', dashboard }   (straight to the dashboard)
 //   valid session, no PIN yet  → 200 { stage: 'pin' }
 //   no / unknown / old session → 201 { stage: 'pin', expiresAt } + new sandbox + Set-Cookie
+//                                 or 429 RATE_LIMITED / 503 DEMO_FULL and nothing created (#77)
 // Before: GET /api/account (401) → POST /api/demo/session → … = two round trips before the PIN screen.
 import { json, methodNotAllowed } from '../lib/http.ts'
-import { newSandbox } from '../lib/new-sandbox.ts'
+import { createSandbox } from '../lib/create-sandbox.ts'
 import { SESSION_TTL_MS, isExpired, readSessionId, sessionCookie } from '../lib/session.ts'
 import { sandboxRepo } from '../lib/store.ts'
 import { dashboardView } from '../lib/views.ts'
@@ -25,8 +26,10 @@ const handler = async (req: Request) => {
     )
   }
 
-  const sandbox = newSandbox(now)
-  await repo.create(sandbox)
+  // a visitor with a valid session never reaches this line, so it is never limited or counted (API-08)
+  const made = await createSandbox(req, now)
+  if ('refused' in made) return made.refused
+  const { sandbox } = made
   return json(
     { stage: 'pin', expiresAt: new Date(now.getTime() + SESSION_TTL_MS).toISOString() },
     201,

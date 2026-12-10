@@ -73,6 +73,8 @@ Status: **covered** = at least one automated test carries the ID · **planned** 
 | API-05 | Content Security Policy and security headers allow no third-party origin | planned (#37) |
 | API-06 | Public identifiers (transaction ids, the operational ID) contain no part of the session secret | covered |
 | API-07 | Production is tested every night; a failure opens one issue (further failures comment on it), the first green night closes it | covered |
+| API-08 | New sandboxes are limited per client (IPv4 address, IPv6 /64): over the limit both creation endpoints answer 429 `RATE_LIMITED` with `Retry-After` and create nothing; a request with a valid session is never limited or counted; the address is stored only as a keyed hash, for one hour; a valid CI token skips this limit | covered |
+| API-09 | At most 5 000 sandboxes live at once; beyond it, creation answers 503 `DEMO_FULL`, creates nothing and does not count against the client | covered |
 
 ## Quality
 

@@ -38,7 +38,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<ApiResu
   }
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
   if (res.ok) return { ok: true, data: body as T }
-  return { ok: false, error: { ...body, status: res.status, code: String(body.code ?? 'UNKNOWN') } }
+  // #77: a refused new sandbox says when to come back in Retry-After (seconds)
+  const retryAfter = Number(res.headers.get('retry-after'))
+  const retry = body.retryInMs === undefined && retryAfter > 0 ? { retryInMs: retryAfter * 1000 } : {}
+  return { ok: false, error: { ...body, ...retry, status: res.status, code: String(body.code ?? 'UNKNOWN') } }
 }
 
 // Dashboard data that arrived WITH another answer (app start, PIN) – the dashboard takes it once

@@ -153,3 +153,19 @@ return state.lockedUntil !== null && now < state.lockedUntil // also hides 3 mut
 // write it so the equivalent mutant cannot arise; then no disable is needed
 return now < (state.lockedUntil ?? -Infinity)
 ```
+
+## L-009 · A request context made inside the test runner inherits the config's headers
+**Source:** peterolah-qa/qavant-pay#77 (rate limit, journal 6.18)
+**Why:** the test for the sandbox limit had to send requests **without** the CI token that `playwright.config.ts` adds to every request. It created fresh contexts with `request.newContext({ baseURL })`, assumed they were bare, and got 201, 201 instead of a 429: inside the test runner a new context inherits `use` from the config, `extraHTTPHeaders` included. A test meant to prove a limit ran with the exemption and could not fail.
+
+**Don't**
+```ts
+// inherits extraHTTPHeaders from the config: this "anonymous" client carries the CI token
+const anonymous = await request.newContext({ baseURL })
+```
+
+**Do**
+```ts
+// say what the client is NOT sending
+const anonymous = await request.newContext({ baseURL, extraHTTPHeaders: {} })
+```

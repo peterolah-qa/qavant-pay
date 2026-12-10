@@ -2,6 +2,7 @@
 // 8 separate database connections. Now one warm instance serves every screen with one pooled connection.
 // netlify.toml rewrites /api/* → /.netlify/functions/api/:splat; this router maps the path to a route.
 import { error } from '../lib/http.ts'
+import { CLIENT_IP_HEADER } from '../lib/rate-limit.ts'
 import { withTiming } from '../lib/timing.ts'
 import account from '../routes/account.ts'
 import authPin from '../routes/auth-pin.ts'
@@ -42,7 +43,20 @@ export function route(req: Request): Route | null {
   return null
 }
 
-const handler = (req: Request) =>
-  route(req)?.(req) ?? error(404, 'NOT_FOUND', 'No such API endpoint')
+/**
+ * The client address comes from the platform (Netlify's context.ip), never from a header the client can set
+ * (#77, F2): any x-qp-client-ip the client sent is dropped, and set again only from the context.
+ */
+export function withClientIp(req: Request, ip: string | undefined): Request {
+  const headers = new Headers(req.headers)
+  headers.delete(CLIENT_IP_HEADER)
+  if (ip) headers.set(CLIENT_IP_HEADER, ip)
+  return new Request(req, { headers })
+}
+
+const handler = (req: Request, context?: { ip?: string }) => {
+  const r = route(req)
+  return r ? r(withClientIp(req, context?.ip)) : error(404, 'NOT_FOUND', 'No such API endpoint')
+}
 
 export default withTiming(handler)

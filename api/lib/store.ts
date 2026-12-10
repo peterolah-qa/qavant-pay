@@ -22,9 +22,16 @@ export class StoreUnavailableError extends Error {}
 /** mutate() changes the sandbox in place; `changed: false` skips the write. */
 export type Mutation<T> = (sandbox: Sandbox) => { result: T; changed: boolean } | Promise<{ result: T; changed: boolean }>
 
+/**
+ * #77: the guard every new sandbox passes, inside the same statement that creates it.
+ * bucket = keyed hash of the client; perHour = null for an exempt (CI) request; maxLive = global cap (API-09).
+ */
+export type CreationGuard = { bucket: string; window: Date; perHour: number | null; maxLive: number }
+export type CreationResult = 'created' | 'rate-limited' | 'full'
+
 export interface SandboxRepo {
   get(id: string): Promise<Sandbox | null>
-  create(sandbox: Sandbox): Promise<void>
+  create(sandbox: Sandbox, guard: CreationGuard): Promise<CreationResult>
   update<T>(id: string, mutate: Mutation<T>): Promise<{ found: false } | { found: true; result: T }>
 }
 
@@ -244,19 +251,41 @@ function postgresRepo(): SandboxRepo {
 
     // 1 round trip, atomic without BEGIN/COMMIT: a single statement either fully succeeds or not at all.
     // Before: BEGIN, DELETE, INSERT sandbox, 12 × INSERT transaction, COMMIT = 16 round trips.
-    create: (sandbox) =>
+    // #77: the limit is part of the same statement – still 1 round trip (perf-budget.test.ts).
+    //   live  – sandboxes of the last 24 h; at the cap nothing happens, not even counting (API-09)
+    //   hit   – the client's counter for this hour, incremented atomically (ON CONFLICT … DO UPDATE locks
+    //           the row, so parallel requests get 1, 2, 3 … and exactly `perHour` of them pass; API-08)
+    //   ok    – one row when the sandbox may be created; the inserts below select from it
+    create: (sandbox, guard) =>
       withClient(async (db) => {
-        await db.query(
+        const { rows } = await db.query(
           `WITH cleanup AS ( -- housekeeping: demo sandboxes live 24 h (keeps the free-tier database small)
              DELETE FROM sandboxes WHERE created_at < now() - interval '${SANDBOX_TTL_HOURS} hours'
            ),
+           old_hits AS (DELETE FROM sandbox_creations WHERE window_start < $10),
+           live AS (
+             SELECT count(*)::int AS n FROM sandboxes WHERE created_at >= now() - interval '${SANDBOX_TTL_HOURS} hours'
+           ),
+           hit AS (
+             INSERT INTO sandbox_creations (key_hash, window_start, count)
+             SELECT $9, $10, 1 WHERE $11 AND (SELECT n FROM live) < $13
+             ON CONFLICT (key_hash, window_start) DO UPDATE SET count = sandbox_creations.count + 1
+             RETURNING count
+           ),
+           ok AS (
+             SELECT 1 WHERE (SELECT n FROM live) < $13 AND (NOT $11 OR (SELECT count FROM hit) <= $12)
+           ),
            s AS (
              INSERT INTO sandboxes (id, created_at, holder, iban, balance_cents, pin_failed_attempts, pin_locked_until, authenticated)
-             VALUES ($1, $2, $3, $4, $5, $6, NULL, $7)
+             SELECT $1, $2, $3, $4, $5, $6, NULL, $7 FROM ok
              RETURNING id
+           ),
+           tx AS (
+             INSERT INTO transactions (${TX_COLUMNS})
+             SELECT ${TX_VALUES} FROM s, ${TX_RECORDSET.replace('$TX', '$8')}
+             RETURNING 1
            )
-           INSERT INTO transactions (${TX_COLUMNS})
-           SELECT ${TX_VALUES} FROM s, ${TX_RECORDSET.replace('$TX', '$8')}`,
+           SELECT (SELECT n FROM live) AS live, (SELECT count FROM hit) AS hits, (SELECT count(*) FROM s)::int AS created`,
           [
             sandbox.id,
             sandbox.createdAt,
@@ -266,8 +295,16 @@ function postgresRepo(): SandboxRepo {
             sandbox.pin.failedAttempts,
             sandbox.authenticated,
             txRecords(sandbox.transactions),
+            guard.bucket,
+            guard.window,
+            guard.perHour !== null,
+            guard.perHour ?? 0,
+            guard.maxLive,
           ],
         )
+        const [r] = rows as { live: number; hits: number | null; created: number }[]
+        if (r.created === 1) return 'created'
+        return r.live >= guard.maxLive ? 'full' : 'rate-limited'
       }).catch(translate),
 
     // 4 round trips when something changes (3 when not): BEGIN+SET+lock, load, write, COMMIT.
@@ -309,12 +346,26 @@ function postgresRepo(): SandboxRepo {
 // Same contract, one global lock queue per sandbox (serialises updates like FOR UPDATE does).
 
 const memory: Map<string, Sandbox> = ((globalThis as { __qpSandboxes?: Map<string, Sandbox> }).__qpSandboxes ??= new Map())
+const creations: Map<string, number> = ((globalThis as { __qpCreations?: Map<string, number> }).__qpCreations ??= new Map())
 const locks = new Map<string, Promise<unknown>>()
 
 function memoryRepo(): SandboxRepo {
   return {
     get: async (id) => structuredClone(memory.get(id) ?? null),
-    create: async (sandbox) => void memory.set(sandbox.id, structuredClone(sandbox)),
+    // same contract as the SQL above, synchronous between the checks, so it needs no lock
+    create: async (sandbox, guard) => {
+      const since = Date.now() - SANDBOX_TTL_HOURS * 3_600_000
+      const live = [...memory.values()].filter((s) => Date.parse(s.createdAt) >= since).length
+      if (live >= guard.maxLive) return 'full'
+      if (guard.perHour !== null) {
+        const key = `${guard.bucket}|${guard.window.toISOString()}`
+        const count = (creations.get(key) ?? 0) + 1
+        creations.set(key, count)
+        if (count > guard.perHour) return 'rate-limited'
+      }
+      memory.set(sandbox.id, structuredClone(sandbox))
+      return 'created'
+    },
     update: (id, mutate) => {
       const previous = locks.get(id) ?? Promise.resolve()
       const run = previous.then(async () => {

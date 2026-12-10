@@ -9,3 +9,7 @@ if (process.env.TEST_DATABASE_URL) {
   delete process.env.DATABASE_URL
   process.env.SANDBOX_STORE = 'memory'
 }
+
+// #77: production allows 1 new sandbox per client per hour. Tests create hundreds, mostly without a client
+// address, so the limit is lifted here; tests/integration/rate-limit.test.ts sets it per test (vi.stubEnv).
+process.env.QP_SANDBOX_LIMIT_PER_HOUR ??= '1000000'

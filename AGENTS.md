@@ -87,7 +87,7 @@ A rule may be disabled only on one line, with the reason: `// eslint-disable-nex
 - **Logic** (`packages/core/src`), **enforced in CI:** every mutant in the logic files a PR touches is killed by a test (`mutation.mjs`). Prefer rewriting code so an equivalent mutant cannot arise over disabling it; a `// Stryker disable next-line <mutator>: <reason>` switches off **every** mutant of that mutator on the line, so use it only after running without it and seeing that each one is equivalent. A disable without a reason fails CI.
 - **E2E (and any test a mutant cannot reach):** write the fault into `docs/qa-trace/<feature>.faults.json` (file, an exact `find` that occurs once, `replace`, and the test that must catch it) and run `faults.mjs … --write`. It runs the test without the fault (must pass), with it (must fail; a broken build is INVALID, not a kill) and always puts the code back. The QA gate checks that every recorded fault is KILLED and still fits the code.
 - A test that passes before the feature exists, or with the guard removed, is not done.
-- **Burn-in (CI):** every Playwright spec the PR touches, directly or through a page object, fixture or mock it imports, runs 5 times in a row with no retries. A test that fails once in five is flaky: fix the cause (wait for a state, isolate the data), never add retries. A run whose page never arrived (`page.goto` with `net::ERR_*` or a navigation timeout) is reported apart as environment, within a small budget; do not "fix" the test for it, and never relax the budget to get a green run.
+- **Burn-in (CI):** every Playwright spec the PR touches, directly or through a page object, fixture or mock it imports, runs 5 times in a row with no retries. A test that fails once in five is flaky: fix the cause (wait for a state, isolate the data), never add retries. A run whose page never arrived (`page.goto` with `net::ERR_*` or a navigation timeout) or whose API request lost its connection before an answer (`ECONNRESET`, `ETIMEDOUT`, `socket hang up`) is reported apart as environment, within a small budget; do not "fix" the test for it, and never relax the budget to get a green run.
 
 ## 5b · When CI fails
 
@@ -261,4 +261,21 @@ return state.lockedUntil !== null && now < state.lockedUntil // also hides 3 mut
 ```ts
 // write it so the equivalent mutant cannot arise; then no disable is needed
 return now < (state.lockedUntil ?? -Infinity)
+```
+
+### L-009 · A request context made inside the test runner inherits the config's headers
+
+**Source:** peterolah-qa/qavant-pay#77 (rate limit, journal 6.18)
+**Why:** the test for the sandbox limit had to send requests **without** the CI token that `playwright.config.ts` adds to every request. It created fresh contexts with `request.newContext({ baseURL })`, assumed they were bare, and got 201, 201 instead of a 429: inside the test runner a new context inherits `use` from the config, `extraHTTPHeaders` included. A test meant to prove a limit ran with the exemption and could not fail.
+
+**Don't**
+```ts
+// inherits extraHTTPHeaders from the config: this "anonymous" client carries the CI token
+const anonymous = await request.newContext({ baseURL })
+```
+
+**Do**
+```ts
+// say what the client is NOT sending
+const anonymous = await request.newContext({ baseURL, extraHTTPHeaders: {} })
 ```
