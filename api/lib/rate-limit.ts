@@ -82,6 +82,24 @@ export function bucketOf(ip: string | null | undefined): string {
   return hashClient(clientKey(ip) ?? 'unknown', clientHashSecret())
 }
 
+/** First 8 hex of SHA-256: enough to tell two tokens apart, nothing to rebuild one from (a 256-bit random value). */
+export function fingerprint(token: string): string {
+  return createHash('sha256').update(token.trim()).digest('hex').slice(0, 8)
+}
+
+/**
+ * Why a request that SENT a CI token was not exempt – for the CI preflight, so a configuration problem is named
+ * instead of guessed (journal 6.18). Never the token; only fingerprints. null when no token was sent.
+ */
+export function ciTokenDiagnosis(sent: string | null | undefined, configured: string | undefined): string | null {
+  const got = sent?.trim()
+  if (!got) return null
+  const want = configured?.trim()
+  if (!want) return 'server-has-no-token'
+  if (want.length < 32) return `server-token-too-short; length=${want.length}`
+  return isCiToken(got, want) ? 'ok' : `mismatch; sent=${fingerprint(got)}; server=${fingerprint(want)}`
+}
+
 /**
  * True only for a configured token of at least 32 characters, compared in constant time. Surrounding
  * whitespace is ignored on both sides: a token pasted into a settings page or piped into `gh secret set`

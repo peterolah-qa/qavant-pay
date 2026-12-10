@@ -1,6 +1,6 @@
 // API-08: the pure parts of the sandbox-creation limit (#77): who is "one client", the CI token, the window.
 import { describe, expect, it } from 'vitest'
-import { clientKey, hashClient, isCiToken, retryAfterSeconds, windowStart } from '../../api/lib/rate-limit.ts'
+import { ciTokenDiagnosis, clientKey, fingerprint, hashClient, isCiToken, retryAfterSeconds, windowStart } from '../../api/lib/rate-limit.ts'
 
 describe('client key (API-08)', () => {
   it('IPv4 is the address itself; IPv6 is its /64 – one attacker owns a whole /64 (API-08)', () => {
@@ -47,6 +47,22 @@ describe('CI token (API-08)', () => {
     expect(isCiToken(`${token}\n`, token)).toBe(true)
     expect(isCiToken(token, `${token}\n`)).toBe(true)
     expect(isCiToken(' \n', ' \n')).toBe(false)
+  })
+})
+
+describe('CI token diagnosis (API-08)', () => {
+  it('names why a sent token was not accepted, with fingerprints only – never the token (API-08)', () => {
+    const token = 'c1-token-0123456789abcdef0123456789abcdef'
+    const other = 'c1-token-0123456789abcdef0123456789abcdeX'
+    expect(ciTokenDiagnosis(null, token)).toBeNull() // a normal visitor sent none: nothing to say
+    expect(ciTokenDiagnosis(token, undefined)).toBe('server-has-no-token')
+    expect(ciTokenDiagnosis(token, 'short')).toBe('server-token-too-short; length=5')
+    expect(ciTokenDiagnosis(`${token}\n`, token)).toBe('ok')
+    const mismatch = ciTokenDiagnosis(other, token)!
+    expect(mismatch).toBe(`mismatch; sent=${fingerprint(other)}; server=${fingerprint(token)}`)
+    expect(fingerprint(token)).toMatch(/^[0-9a-f]{8}$/)
+    expect(mismatch).not.toContain(token.slice(9))
+    expect(mismatch).not.toContain(other.slice(9))
   })
 })
 

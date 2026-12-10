@@ -3,7 +3,7 @@
 import type { Sandbox } from '@qavant-pay/core'
 import { error } from './http.ts'
 import { newSandbox } from './new-sandbox.ts'
-import { bucketOf, CI_TOKEN_HEADER, CLIENT_IP_HEADER, isCiToken, limits, retryAfterSeconds, windowStart } from './rate-limit.ts'
+import { bucketOf, CI_TOKEN_HEADER, ciTokenDiagnosis, CLIENT_IP_HEADER, isCiToken, limits, retryAfterSeconds, windowStart } from './rate-limit.ts'
 import { sandboxRepo } from './store.ts'
 
 /** A full demo frees up as old sandboxes expire; ten minutes is an honest guess, not a promise. */
@@ -29,10 +29,13 @@ export async function createSandbox(req: Request, now: Date): Promise<{ sandbox:
         'Retry-After': String(FULL_RETRY_AFTER_S),
       }),
     }
+  // a request that sent a CI token and still was limited learns why (fingerprints only, never the token)
+  const diagnosis = ciTokenDiagnosis(req.headers.get(CI_TOKEN_HEADER), process.env.QP_CI_TOKEN)
   return {
     refused: error(429, 'RATE_LIMITED', 'A new demo was started from your network recently. Please try again later.', {
       ...headers,
       'Retry-After': String(retryAfterSeconds(now)),
+      ...(diagnosis ? { 'X-QP-CI-Token': diagnosis } : {}),
     }),
   }
 }
