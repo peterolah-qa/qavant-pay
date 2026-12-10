@@ -26,9 +26,20 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# Security headers for every page and file (API-05, #37). The SAME values are served by `vite preview` in local
+# test runs (apps/web/vite.config.ts reads them from here), so a CSP violation fails locally, not first in CI.
+# Content-Security-Policy: everything from our own origin, nothing else; no inline script or style, no eval,
+# no plugins, no <base>, nobody may frame the app. No upgrade-insecure-requests: HSTS covers production, and it
+# would rewrite http://localhost in local runs. Checked by tests/unit/security-headers.test.ts (the policy),
+# tests/e2e/security-headers.spec.ts (what a server really sends) and every E2E test (no violation at runtime).
 [[headers]]
   for = "/*"
   [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Resource-Policy = "same-origin"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Frame-Options = "DENY"

@@ -70,7 +70,7 @@ Status: **covered** = at least one automated test carries the ID · **planned** 
 | ID | Requirement | Status |
 | --- | --- | --- |
 | API-03 | IDOR: another visitor's transaction returns 404 | covered |
-| API-05 | Content Security Policy and security headers allow no third-party origin | planned (#37) |
+| API-05 | Content Security Policy and security headers allow no third-party origin, no inline code, no eval and no framing; HSTS for a year with subdomains; every E2E test fails on a CSP violation | covered |
 | API-06 | Public identifiers (transaction ids, the operational ID) contain no part of the session secret | covered |
 | API-07 | Production is tested every night; a failure opens one issue (further failures comment on it), the first green night closes it | covered |
 | API-08 | New sandboxes are limited per client (IPv4 address, IPv6 /64): over the limit both creation endpoints answer 429 `RATE_LIMITED` with `Retry-After` and create nothing; a request with a valid session is never limited or counted; the address is stored only as a keyed hash, for one hour; a valid CI token skips this limit | covered |

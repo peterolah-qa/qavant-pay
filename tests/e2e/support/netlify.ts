@@ -11,6 +11,24 @@ export function isNetlifyTooling(url: URL, appHost: string): boolean {
   return url.host !== appHost && /(^|\.)netlify\.(com|app)$/.test(url.hostname)
 }
 
+/**
+ * API-05 (#37): is a CSP violation Netlify's own, not ours? Its preview tooling is blocked by our policy on
+ * purpose: the drawer's iframe loads from app.netlify.com, and its script (/.netlify/scripts/…, injected from our
+ * own origin) may add inline styles, whose violation names no host – only the script it came from.
+ */
+export function isNetlifyViolation(v: { blockedURI: string; sourceFile: string }, appHost: string): boolean {
+  const url = (s: string) => {
+    try {
+      return new URL(s)
+    } catch {
+      return null
+    }
+  }
+  const blocked = url(v.blockedURI)
+  const source = url(v.sourceFile)
+  return (!!blocked && isNetlifyTooling(blocked, appHost)) || (!!source && source.host === appHost && source.pathname.startsWith('/.netlify/'))
+}
+
 /** What the drawer looks like in the DOM (from the CI log): a host div with the deploy id, the iframe by title. */
 export const DRAWER_SELECTOR = '[data-netlify-deploy-id], iframe[title="Netlify Drawer"]'
 
