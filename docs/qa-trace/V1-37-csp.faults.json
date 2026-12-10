@@ -1,0 +1,107 @@
+{
+  "feature": "v1.0 · Content Security Policy and security headers (#37)",
+  "trace": "docs/qa-trace/V1-37-csp.md",
+  "note": "Each fault opens one door the policy closes. Run: node ../qavant-qa-workflow/scripts/faults.mjs qa-workflow.config.json docs/qa-trace/V1-37-csp.faults.json --write",
+  "faults": [
+    {
+      "id": "H1",
+      "what": "inline scripts allowed again (the classic XSS door)",
+      "file": "netlify.toml",
+      "find": "script-src 'self';",
+      "replace": "script-src 'self' 'unsafe-inline';",
+      "test": {
+        "file": "tests/unit/security-headers.test.ts",
+        "title": "the CSP allows our own origin only"
+      }
+    },
+    {
+      "id": "H2",
+      "what": "HSTS switched off",
+      "file": "netlify.toml",
+      "find": "Strict-Transport-Security = \"max-age=31536000; includeSubDomains\"",
+      "replace": "Strict-Transport-Security = \"max-age=0\"",
+      "test": {
+        "file": "tests/unit/security-headers.test.ts",
+        "title": "HSTS for a year with subdomains"
+      }
+    },
+    {
+      "id": "H3",
+      "what": "the app loads something from a third party (a tracking pixel in the page)",
+      "file": "apps/web/index.html",
+      "find": "    <div id=\"root\"></div>",
+      "replace": "    <div id=\"root\"></div>\n    <img src=\"https://third-party.invalid/pixel.png\" alt=\"\" hidden />",
+      "test": {
+        "file": "tests/e2e/shell.spec.ts",
+        "title": "every tab of the bottom navigation opens its screen",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "H4",
+      "what": "the local server stops sending the headers: local runs no longer see the CSP",
+      "file": "apps/web/vite.config.ts",
+      "find": "  preview: { headers: SECURITY_HEADERS },",
+      "replace": "  preview: { headers: SECURITY_HEADERS && {} },",
+      "test": {
+        "file": "tests/e2e/security-headers.spec.ts",
+        "title": "the page, a deep link and a script file all carry the security headers",
+        "project": "mobile-chrome"
+      }
+    },
+    {
+      "id": "H5",
+      "what": "the policy no longer covers the page: an injected script runs",
+      "file": "netlify.toml",
+      "find": "    Content-Security-Policy = ",
+      "replace": "    X-Disabled-Content-Security-Policy = ",
+      "test": {
+        "file": "tests/e2e/security-headers.spec.ts",
+        "title": "an injected inline script does not run",
+        "project": "mobile-chrome"
+      }
+    }
+  ],
+  "results": {
+    "H1": {
+      "verdict": "KILLED",
+      "commit": "6b9f32a",
+      "date": "2026-12-10",
+      "failed": [
+        "security headers (API-05) the CSP allows our own origin only: no third party, no inline code, no eval, no framing (API-05)"
+      ]
+    },
+    "H2": {
+      "verdict": "KILLED",
+      "commit": "6b9f32a",
+      "date": "2026-12-10",
+      "failed": [
+        "security headers (API-05) HSTS for a year with subdomains, no preload; the rest of the hardening headers (API-05)"
+      ]
+    },
+    "H3": {
+      "verdict": "KILLED",
+      "commit": "cb4ed23",
+      "date": "2026-12-10",
+      "failed": [
+        "[mobile-chrome] App shell · redesign foundation (mocked API) › every tab of the bottom navigation opens its screen and marks itself as current @smoke @p1"
+      ]
+    },
+    "H4": {
+      "verdict": "KILLED",
+      "commit": "bdfde4d",
+      "date": "2026-12-10",
+      "failed": [
+        "[mobile-chrome] Security headers (API-05) › the page, a deep link and a script file all carry the security headers of netlify.toml (API-05) @security @p1"
+      ]
+    },
+    "H5": {
+      "verdict": "KILLED",
+      "commit": "6b9f32a",
+      "date": "2026-12-10",
+      "failed": [
+        "[mobile-chrome] Security headers (API-05) › enforced by the browser › an injected inline script does not run, and a third-party image is not loaded (API-05) @security @p1"
+      ]
+    }
+  }
+}
